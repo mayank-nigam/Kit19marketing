@@ -1,0 +1,230 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import Login from './pages/Login';
+import Callback from './pages/Callback';
+import SequenceMaster from './pages/SequenceMaster';
+import EngagementCenter from './pages/EngagementCenter';
+import ManageDLT from './pages/ManageDLT';
+import ManageDLTHeader from './pages/ManageDLTHeader';
+import ManageDLTTemplate from './pages/ManageDLTTemplate';
+import SMSTransaction from './pages/SMSTransaction';
+import SMSDeliveryReport from './pages/SMSDeliveryReport';
+import InternationalSMSReport from './pages/InternationalSMSReport';
+import SendSMS from './pages/SendSMS';
+import ScheduledSMS from './pages/ScheduledSMS';
+import AddMails from './pages/AddMails';
+import AddMailTemplate from './pages/AddMailTemplate';
+import SendMail from './pages/SendMail';
+import EmailTransaction from './pages/EmailTransaction';
+import EmailDeliveryReport from './pages/EmailDeliveryReport';
+import AppLayout from './components/layout/AppLayout';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import { clearSession } from './utils/getSession';
+
+function useCrossTabLogout() {
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === 'Token' && !e.newValue) {
+        console.log('[Kit19Marketing] Cross-tab logout detected – clearing session and redirecting.');
+        clearSession();
+        window.location.href = '/login';
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+}
+
+function Layout({ children }) {
+  return <AppLayout>{children}</AppLayout>;
+}
+
+const AppRoutes = () => (
+  <Routes>
+    <Route path="/login" element={<Login />} />
+    <Route path="/callback" element={<Callback />} />
+    <Route
+      path="/"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SequenceMaster />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/sequence-master"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SequenceMaster />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/engagement-center"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <EngagementCenter />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/manage-dlt"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ManageDLT />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/manage-dlt-header"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ManageDLTHeader />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/manage-dlt-template"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ManageDLTTemplate />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/sms-transaction"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SMSTransaction />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/sms-delivery-report"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SMSDeliveryReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/international-sms-report"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <InternationalSMSReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/send-sms"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SendSMS />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/scheduled-sms"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ScheduledSMS />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/add-mails"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <AddMails />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/add-mail-template"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <AddMailTemplate />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/send-mail"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SendMail />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/email-transaction"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <EmailTransaction />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/email-delivery-report"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <EmailDeliveryReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+);
+
+export default function App() {
+  useCrossTabLogout();
+
+  return (
+    <BrowserRouter>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}
