@@ -1,383 +1,449 @@
 import { useState } from 'react';
 import {
-  Send, Upload, Users, Phone, FileText, Music,
-  AlertCircle, PhoneCall, Mic, Info
+  Send, Phone, Clock, Upload, Plus, ChevronDown, ChevronRight, Mic, Music, Users, FileSpreadsheet, AlertCircle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-const inputStyle = {
-  padding: '9px 14px', border: '1.5px solid #e2e8f0', borderRadius: '10px',
-  fontSize: '13px', outline: 'none', background: '#f8fafc',
-  transition: 'all 0.2s ease', color: '#1e293b', width: '100%',
-};
-
-const labelStyle = {
-  fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px', display: 'block',
-};
-
-const THEME = '#7c3aed';
-
-const categoryOptions = [
-  { value: 'numbers', label: 'Number or Numbers', icon: Phone },
-  { value: 'groups', label: 'Group or Groups', icon: Users },
-  { value: 'csv', label: 'CSV Import', icon: Upload },
-];
-
-const audioOptions = [
-  { id: 1, name: 'welcome_message.mp3' },
-  { id: 2, name: 'customer_support_ivr.mp3' },
-  { id: 3, name: 'sales_promo_offer.mp3' },
-  { id: 4, name: 'payment_reminder.mp3' },
-  { id: 5, name: 'feedback_request.mp3' },
-  { id: 6, name: 'order_status_update.mp3' },
-];
-
-const ivrOptions = [
-  { id: 1, name: 'Welcome IVR Flow' },
-  { id: 2, name: 'Customer Support IVR' },
-  { id: 3, name: 'Payment Reminder IVR' },
-  { id: 4, name: 'Appointment Booking IVR' },
-];
+const dniNumbers = ['---Choose DNI Number---', '02245678901', '02245678902', '08045678901'];
+const serviceTypes = ['---Choose Service Type---', 'Kit19', '80 Series'];
+const appFlows = ['---Choose App Flow---', 'Welcome IVR', 'Payment Reminder', 'Order Confirmation', 'Feedback Collection'];
+const audioFiles = ['---Choose Audio File---', 'Independence Day Offer.wav', 'Payment Reminder.wav', 'Welcome Message.wav', 'Rakhi Special.wav'];
+const recipientCategories = ['Choose recipient category', 'Number or Numbers', 'Group or Groups', 'CSV Import'];
+const hours = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
 
 export default function SendVoice() {
-  const [callType, setCallType] = useState('audio');
+  const [voiceType, setVoiceType] = useState('IVR');
+  const [serviceType, setServiceType] = useState('');
+  const [dniNumber, setDniNumber] = useState('');
+  const [appFlow, setAppFlow] = useState('');
+  const [broadcastDuration, setBroadcastDuration] = useState('60');
   const [audioFile, setAudioFile] = useState('');
-  const [ivrFlow, setIvrFlow] = useState('');
-  const [callerId, setCallerId] = useState('');
-  const [recipientCategory, setRecipientCategory] = useState('numbers');
-  const [numbers, setNumbers] = useState('');
-  const [groups, setGroups] = useState('');
+  const [obdSender, setObdSender] = useState('');
+  const [recipientCategory, setRecipientCategory] = useState('');
+  const [mobileNumbers, setMobileNumbers] = useState('');
   const [csvFile, setCsvFile] = useState(null);
-  const [retryCount, setRetryCount] = useState('0');
-  const [sending, setSending] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleHour, setScheduleHour] = useState('10');
+  const [scheduleMinute, setScheduleMinute] = useState('00');
+  const [scheduleAmPm, setScheduleAmPm] = useState('AM');
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const regex = /^([a-zA-Z0-9\s_\\.\-:])+(.csv|.xls|.xlsx)$/;
-      if (regex.test(file.name.toLowerCase())) {
-        setCsvFile(file);
-        toast.success(`File selected: ${file.name}`);
-      } else {
-        toast.error('Please upload a valid csv, xls or xlsx file.');
-        e.target.value = '';
-      }
-    }
+  const handleSend = () => {
+    toast.success(voiceType === 'IVR' ? 'Voice broadcast sent successfully!' : 'Voice broadcast sent successfully!');
   };
 
-  const handleSend = async (e) => {
-    e.preventDefault();
+  const handleSchedule = () => {
+    if (!scheduleDate) {
+      toast.warning('Please select a schedule date');
+      return;
+    }
+    toast.success(`Voice broadcast scheduled for ${scheduleDate} ${scheduleHour}:${scheduleMinute} ${scheduleAmPm}`);
+  };
 
-    if (!callerId) {
-      toast.warning('Please select a Caller ID');
-      return;
-    }
-    if (callType === 'audio' && !audioFile) {
-      toast.warning('Please select an audio file');
-      return;
-    }
-    if (callType === 'ivr' && !ivrFlow) {
-      toast.warning('Please select an IVR flow');
-      return;
-    }
-    if (recipientCategory === 'numbers' && !numbers.trim()) {
-      toast.warning('Please enter phone numbers');
-      return;
-    }
-    if (recipientCategory === 'groups' && !groups.trim()) {
-      toast.warning('Please enter group numbers');
-      return;
-    }
-    if (recipientCategory === 'csv' && !csvFile) {
-      toast.warning('Please upload a CSV file');
-      return;
-    }
+  const getRecipientPlaceholder = () => {
+    if (recipientCategory === 'Number or Numbers') return 'Please enter or paste the numbers here without 0 or 91. Enter one number per line.';
+    if (recipientCategory === 'Group or Groups') return 'Please select Group(s) by clicking My Groups';
+    if (recipientCategory === 'CSV Import') return 'Select a csv, xls or xlsx file with recipients mobiles in column A';
+    return '';
+  };
 
-    setSending(true);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      toast.success('Voice call sent successfully!');
-      setNumbers('');
-      setGroups('');
-      setCsvFile(null);
-    } catch {
-      toast.error('Failed to send voice call');
-    } finally {
-      setSending(false);
-    }
+  const inputStyle = {
+    width: '100%', padding: '12px 16px', border: '1.5px solid #e2e8f0',
+    borderRadius: '10px', fontSize: '13px', outline: 'none', color: '#374151',
+    background: '#f8fafc', transition: 'all 0.2s ease',
+  };
+
+  const labelStyle = {
+    display: 'block', fontSize: '12px', fontWeight: 600, color: '#64748b',
+    marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.3px',
   };
 
   return (
-    <div style={{ padding: '24px 28px', background: 'linear-gradient(180deg, #f3efff 0%, #f7f8fa 220px)', minHeight: 'calc(100vh - 52px)' }}>
+    <div style={{ padding: '24px', background: 'linear-gradient(180deg, #eff6ff 0%, #f8fafc 300px)', minHeight: 'calc(100vh - 52px)' }}>
+
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '22px' }}>
-        <div style={{ width: '44px', height: '44px', borderRadius: '13px', background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(124,58,237,0.3)' }}>
-          <PhoneCall size={22} color="#fff" />
-        </div>
-        <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a', margin: 0 }}>Send Voice</h1>
-          <p style={{ fontSize: '13px', color: '#64748b', margin: '2px 0 0' }}>Send voice calls to your clients with pre-recorded audio or IVR flows</p>
-        </div>
-      </div>
-
-      {/* Notice */}
       <div style={{
-        background: 'linear-gradient(120deg, #f5f3ff 0%, #ede9fe 100%)',
-        border: '1px solid #ddd6fe', borderLeft: '5px solid #7c3aed',
-        borderRadius: '14px', padding: '14px 20px', marginBottom: '20px',
-        display: 'flex', gap: '12px', alignItems: 'center',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        marginBottom: '24px', padding: '18px 24px', borderRadius: '14px',
+        background: 'linear-gradient(135deg, #2a9629 0%, #43a047 50%, #1b7f4d 100%)',
+        boxShadow: '0 4px 20px rgba(42,150,41,0.3)',
       }}>
-        <Info size={18} color="#6d28d9" />
-        <p style={{ fontSize: '13px', color: '#4c1d95', margin: 0 }}>
-          <b>Voice Call Alert</b> — Recipients will receive a phone call with your selected audio. Make sure the audio master file is uploaded under Upload Voice.
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{
+            width: '44px', height: '44px', borderRadius: '12px',
+            background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Send size={24} color="#fff" />
+          </div>
+          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#fff', margin: 0, letterSpacing: '-0.3px' }}>
+            Compose Voice Broadcast
+          </h1>
+        </div>
       </div>
 
-      <form onSubmit={handleSend}>
-        <div className="kit-card" style={{ padding: '24px', marginBottom: '20px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
-            {/* Caller ID */}
-            <div>
-              <label style={labelStyle}>Caller ID <span style={{ color: '#dc2626' }}>*</span></label>
-              <select
-                value={callerId}
-                onChange={(e) => setCallerId(e.target.value)}
-                style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}
-              >
-                <option value="">Select Caller ID</option>
-                <option value="919876543210">919876543210</option>
-                <option value="919876543211">919876543211</option>
-              </select>
-            </div>
+      {/* Main Form */}
+      <div style={{
+        maxWidth: '800px', margin: '0 auto', borderRadius: '14px',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.06)', border: '1px solid #e8f5e9',
+        background: '#fff', overflow: 'hidden',
+      }}>
+        <div style={{ padding: '28px 32px' }}>
 
-            {/* Call Type */}
-            <div>
-              <label style={labelStyle}>Call Type <span style={{ color: '#dc2626' }}>*</span></label>
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                {[
-                  { value: 'audio', label: 'Audio File', icon: Music },
-                  { value: 'ivr', label: 'IVR Flow', icon: Mic },
-                ].map((opt) => {
-                  const Icon = opt.icon;
-                  return (
-                    <label
-                      key={opt.value}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '8px',
-                        padding: '10px 16px', borderRadius: '10px', cursor: 'pointer',
-                        border: `1.5px solid ${callType === opt.value ? THEME : '#e2e8f0'}`,
-                        background: callType === opt.value ? '#f5f3ff' : '#fff',
-                        color: callType === opt.value ? '#6d28d9' : '#475569',
-                        fontSize: '13px', fontWeight: 600, transition: 'all 0.2s ease',
-                        flex: 1,
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name="callType"
-                        value={opt.value}
-                        checked={callType === opt.value}
-                        onChange={(e) => setCallType(e.target.value)}
-                        style={{ display: 'none' }}
-                      />
-                      <Icon size={16} />
-                      {opt.label}
-                    </label>
-                  );
-                })}
+          {/* Voice Type */}
+          <div style={{ marginBottom: '24px' }}>
+            <label style={labelStyle}>Voice Type</label>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              {[
+                { value: 'IVR', label: 'IVR', icon: <Mic size={16} /> },
+                { value: 'Play', label: 'Play', icon: <Music size={16} /> },
+              ].map((type) => (
+                <label
+                  key={type.value}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: '8px',
+                    padding: '12px 24px', borderRadius: '10px',
+                    border: voiceType === type.value ? '2px solid #2a9629' : '1.5px solid #e2e8f0',
+                    background: voiceType === type.value ? '#f0fdf4' : '#fff',
+                    cursor: 'pointer', transition: 'all 0.2s ease', fontWeight: 600, fontSize: '14px',
+                    color: voiceType === type.value ? '#15803d' : '#64748b',
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="voiceType"
+                    value={type.value}
+                    checked={voiceType === type.value}
+                    onChange={(e) => setVoiceType(e.target.value)}
+                    style={{ display: 'none' }}
+                  />
+                  {type.icon}
+                  {type.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Service Type */}
+          <div style={{ marginBottom: '24px' }}>
+            <label style={labelStyle}>Service Type</label>
+            <select
+              value={serviceType}
+              onChange={(e) => setServiceType(e.target.value)}
+              style={inputStyle}
+              onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+              onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+            >
+              {serviceTypes.map((s) => (
+                <option key={s} value={s === '---Choose Service Type---' ? '' : s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* IVR Fields */}
+          {voiceType === 'IVR' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
+              <div>
+                <label style={labelStyle}>DNI Number</label>
+                <select
+                  value={dniNumber}
+                  onChange={(e) => setDniNumber(e.target.value)}
+                  style={inputStyle}
+                  onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                >
+                  {dniNumbers.map((d) => (
+                    <option key={d} value={d === '---Choose DNI Number---' ? '' : d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>App Flow</label>
+                <select
+                  value={appFlow}
+                  onChange={(e) => setAppFlow(e.target.value)}
+                  style={inputStyle}
+                  onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                >
+                  {appFlows.map((a) => (
+                    <option key={a} value={a === '---Choose App Flow---' ? '' : a}>{a}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>Broadcast Duration (seconds)</label>
+                <input
+                  type="number"
+                  value={broadcastDuration}
+                  onChange={(e) => setBroadcastDuration(e.target.value)}
+                  placeholder="Enter duration in seconds"
+                  style={inputStyle}
+                  onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                />
               </div>
             </div>
+          )}
 
-            {/* Audio File / IVR Flow */}
-            {callType === 'audio' ? (
+          {/* Play Fields */}
+          {voiceType === 'Play' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '12px', alignItems: 'end', marginBottom: '24px' }}>
               <div>
-                <label style={labelStyle}>Audio File <span style={{ color: '#dc2626' }}>*</span></label>
+                <label style={labelStyle}>Audio File</label>
                 <select
                   value={audioFile}
                   onChange={(e) => setAudioFile(e.target.value)}
-                  style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}
+                  style={inputStyle}
+                  onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
                 >
-                  <option value="">Select Audio File</option>
-                  {audioOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>{opt.name}</option>
+                  {audioFiles.map((a) => (
+                    <option key={a} value={a === '---Choose Audio File---' ? '' : a}>{a}</option>
                   ))}
                 </select>
               </div>
-            ) : (
-              <div>
-                <label style={labelStyle}>IVR Flow <span style={{ color: '#dc2626' }}>*</span></label>
-                <select
-                  value={ivrFlow}
-                  onChange={(e) => setIvrFlow(e.target.value)}
-                  style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}
-                >
-                  <option value="">Select IVR Flow</option>
-                  {ivrOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>{opt.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Retry Count */}
-            <div>
-              <label style={labelStyle}>No. of Retries</label>
-              <select
-                value={retryCount}
-                onChange={(e) => setRetryCount(e.target.value)}
-                style={{ ...inputStyle, appearance: 'none', cursor: 'pointer' }}
+              <button
+                onClick={() => toast.info('Upload Audio - Coming soon')}
+                style={{
+                  padding: '12px 16px', borderRadius: '10px',
+                  background: 'linear-gradient(135deg, #2a9629, #43a047)', color: '#fff',
+                  border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.05)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
               >
-                {[0, 1, 2, 3].map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+                <Plus size={20} />
+              </button>
             </div>
-          </div>
+          )}
 
           {/* Recipient Category */}
-          <div style={{ marginTop: '20px' }}>
-            <label style={labelStyle}>Recipient Category <span style={{ color: '#dc2626' }}>*</span></label>
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              {categoryOptions.map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <label
-                    key={opt.value}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '8px',
-                      padding: '10px 16px', borderRadius: '10px', cursor: 'pointer',
-                      border: `1.5px solid ${recipientCategory === opt.value ? THEME : '#e2e8f0'}`,
-                      background: recipientCategory === opt.value ? '#f5f3ff' : '#fff',
-                      color: recipientCategory === opt.value ? '#6d28d9' : '#475569',
-                      fontSize: '13px', fontWeight: 600, transition: 'all 0.2s ease',
-                      flex: 1,
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="category"
-                      value={opt.value}
-                      checked={recipientCategory === opt.value}
-                      onChange={(e) => setRecipientCategory(e.target.value)}
-                      style={{ display: 'none' }}
-                    />
-                    <Icon size={16} />
-                    {opt.label}
-                  </label>
-                );
-              })}
+          <div style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ flex: 1 }}>
+                <label style={labelStyle}>Recipient Category</label>
+                <select
+                  value={recipientCategory}
+                  onChange={(e) => setRecipientCategory(e.target.value)}
+                  style={inputStyle}
+                  onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                  onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                >
+                  {recipientCategories.map((r) => (
+                    <option key={r} value={r === 'Choose recipient category' ? '' : r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+              <button
+                onClick={() => toast.info('My Contacts - Coming soon')}
+                style={{
+                  padding: '12px 20px', borderRadius: '10px', marginTop: '22px',
+                  background: 'linear-gradient(135deg, #2a9629, #43a047)', color: '#fff',
+                  border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
+                  display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 8px rgba(42,150,41,0.25)',
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
+              >
+                <Users size={15} />
+                My Contacts
+              </button>
             </div>
           </div>
 
-          {/* Numbers Input */}
-          {recipientCategory === 'numbers' && (
-            <div style={{ marginTop: '20px' }}>
-              <label style={labelStyle}>Phone Numbers <span style={{ color: '#dc2626' }}>*</span></label>
+          {/* Numbers / Groups / CSV Input */}
+          {recipientCategory === 'Number or Numbers' && (
+            <div style={{ marginBottom: '24px' }}>
+              <label style={labelStyle}>Enter Mobile Numbers</label>
               <textarea
-                value={numbers}
-                onChange={(e) => setNumbers(e.target.value)}
-                placeholder="Enter or paste numbers here without '0' or '91'. Enter one number per line without commas."
+                value={mobileNumbers}
+                onChange={(e) => setMobileNumbers(e.target.value)}
+                placeholder={getRecipientPlaceholder()}
                 rows={4}
-                style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
-              />
-              <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px' }}>
-                Enter one number per line. Do not prefix 0 or +91.
-              </p>
-            </div>
-          )}
-
-          {/* Groups Input */}
-          {recipientCategory === 'groups' && (
-            <div style={{ marginTop: '20px' }}>
-              <label style={labelStyle}>Group Numbers <span style={{ color: '#dc2626' }}>*</span></label>
-              <textarea
-                value={groups}
-                onChange={(e) => setGroups(e.target.value)}
-                placeholder="Enter or paste group numbers here without '0' or '91'."
-                rows={4}
-                style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
+                style={{
+                  ...inputStyle, resize: 'vertical', minHeight: '100px',
+                }}
+                onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
               />
             </div>
           )}
 
-          {/* CSV Upload */}
-          {recipientCategory === 'csv' && (
-            <div style={{ marginTop: '20px' }}>
-              <label style={labelStyle}>Upload CSV File <span style={{ color: '#dc2626' }}>*</span></label>
+          {recipientCategory === 'Group or Groups' && (
+            <div style={{ marginBottom: '24px' }}>
+              <label style={labelStyle}>Select Groups</label>
+              <textarea
+                value={mobileNumbers}
+                onChange={(e) => setMobileNumbers(e.target.value)}
+                placeholder={getRecipientPlaceholder()}
+                rows={4}
+                style={{
+                  ...inputStyle, resize: 'vertical', minHeight: '100px',
+                }}
+                onFocus={(e) => { e.target.style.borderColor = '#2a9629'; e.target.style.boxShadow = '0 0 0 3px rgba(42,150,41,0.1)'; }}
+                onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+              />
+            </div>
+          )}
+
+          {recipientCategory === 'CSV Import' && (
+            <div style={{ marginBottom: '24px' }}>
+              <label style={labelStyle}>Upload CSV File</label>
               <div style={{
-                border: '2px dashed #e2e8f0', borderRadius: '12px', padding: '30px',
-                textAlign: 'center', background: '#f8fafc', transition: 'all 0.2s ease',
-                cursor: 'pointer',
-              }}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = THEME; }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#e2e8f0'; }}
-              >
-                <Upload size={32} color="#94a3b8" style={{ marginBottom: '10px' }} />
-                <p style={{ fontSize: '14px', color: '#475569', margin: '0 0 8px' }}>
-                  {csvFile ? csvFile.name : 'Click to upload CSV, XLS, or XLSX file'}
-                </p>
-                <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>
-                  1st column must be a 10-digit mobile number
-                </p>
-                <input
-                  type="file"
-                  accept=".csv,.xls,.xlsx"
-                  onChange={handleFileChange}
-                  style={{ display: 'none' }}
-                  id="csvUpload"
-                />
-                <label htmlFor="csvUpload" style={{
-                  display: 'inline-block', marginTop: '12px', padding: '8px 20px',
-                  borderRadius: '8px', background: '#f1f5f9', color: '#475569',
-                  fontSize: '13px', fontWeight: 600, cursor: 'pointer',
-                  border: '1px solid #e2e8f0', transition: 'all 0.2s ease',
+                display: 'flex', alignItems: 'center', gap: '12px',
+              }}>
+                <label style={{
+                  flex: 1, padding: '12px 16px', border: '2px dashed #e2e8f0', borderRadius: '10px',
+                  background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px',
+                  transition: 'all 0.2s ease', fontSize: '13px', color: '#64748b',
                 }}>
-                  Browse File
+                  <Upload size={18} />
+                  {csvFile ? csvFile.name : 'Click to upload csv, xls or xlsx file'}
+                  <input
+                    type="file"
+                    accept=".csv,.xls,.xlsx"
+                    onChange={(e) => setCsvFile(e.target.files[0])}
+                    style={{ display: 'none' }}
+                  />
                 </label>
               </div>
-
-              {/* CSV Notes */}
               <div style={{
-                background: '#fffbeb', border: '1px solid #fde68a', borderLeft: '4px solid #f59e0b',
-                borderRadius: '10px', padding: '14px 18px', marginTop: '14px',
+                marginTop: '10px', padding: '12px 16px', borderRadius: '8px',
+                background: '#fffbeb', border: '1px solid #fde68a', fontSize: '12px', color: '#92400e',
               }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                  <AlertCircle size={18} color="#d97706" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div style={{ fontSize: '12px', color: '#92400e', lineHeight: 1.7 }}>
-                    <p style={{ margin: '0 0 4px' }}><b>Note!</b></p>
-                    <ul style={{ margin: 0, paddingLeft: '16px' }}>
-                      <li>Do not prefix 0 or +91 before any number while importing from a file.</li>
-                      <li>1st column must always be a 10-digit numeric mobile number.</li>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                  <AlertCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} />
+                  <div>
+                    <strong>Note!</strong>
+                    <ul style={{ margin: '6px 0 0 0', paddingLeft: '16px', lineHeight: 1.8 }}>
+                      <li>Do not prefix 0 or + or 91 before any number while importing from a file.</li>
+                      <li>1st column must always be Country Code followed by a 10 digit mobile number.</li>
                       <li>To use a column value in the message, use #Column Name#.</li>
-                      <li>Do not copy-paste content from other pages. Type in the message box.</li>
                     </ul>
                   </div>
                 </div>
               </div>
             </div>
           )}
-        </div>
 
-        {/* Send Button */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            type="submit"
-            disabled={sending}
-            style={{
-              display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 32px',
-              borderRadius: '12px', background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)',
-              color: '#fff', border: 'none', cursor: sending ? 'not-allowed' : 'pointer',
-              fontSize: '15px', fontWeight: 700, opacity: sending ? 0.7 : 1,
-              boxShadow: '0 4px 14px rgba(124,58,237,0.35)', transition: 'all 0.25s ease',
-            }}
-            onMouseEnter={(e) => { if (!sending) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(124,58,237,0.45)'; } }}
-            onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(124,58,237,0.35)'; }}
-          >
-            <Send size={18} />
-            {sending ? 'Sending...' : 'Send Voice'}
-          </button>
+          {/* Schedule Toggle */}
+          <div style={{
+            borderTop: '1px solid #f1f5f9', paddingTop: '24px', marginTop: '8px',
+          }}>
+            <button
+              onClick={() => setShowSchedule(!showSchedule)}
+              style={{
+                padding: '12px 24px', borderRadius: '10px',
+                background: showSchedule ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #2a9629, #43a047)',
+                color: '#fff', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
+                display: 'flex', alignItems: 'center', gap: '8px',
+                boxShadow: showSchedule ? '0 2px 8px rgba(245,158,11,0.25)' : '0 2px 8px rgba(42,150,41,0.25)',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
+            >
+              <Clock size={16} />
+              {showSchedule ? "Don't Schedule" : 'Schedule Voice Broadcast'}
+            </button>
+
+            {showSchedule && (
+              <div style={{
+                marginTop: '20px', padding: '20px', borderRadius: '12px',
+                background: 'linear-gradient(135deg, #fffbeb, #fef3c7)', border: '1px solid #fde68a',
+              }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '12px', alignItems: 'end' }}>
+                  <div>
+                    <label style={{ ...labelStyle, color: '#92400e' }}>Schedule Date</label>
+                    <input
+                      type="date"
+                      value={scheduleDate}
+                      onChange={(e) => setScheduleDate(e.target.value)}
+                      style={{ ...inputStyle, background: '#fff' }}
+                      onFocus={(e) => { e.target.style.borderColor = '#f59e0b'; e.target.style.boxShadow = '0 0 0 3px rgba(245,158,11,0.1)'; }}
+                      onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ ...labelStyle, color: '#92400e' }}>Hour</label>
+                    <select
+                      value={scheduleHour}
+                      onChange={(e) => setScheduleHour(e.target.value)}
+                      style={{ ...inputStyle, background: '#fff' }}
+                    >
+                      {hours.map((h) => <option key={h} value={h}>{h}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ ...labelStyle, color: '#92400e' }}>Minute</label>
+                    <select
+                      value={scheduleMinute}
+                      onChange={(e) => setScheduleMinute(e.target.value)}
+                      style={{ ...inputStyle, background: '#fff' }}
+                    >
+                      {minutes.map((m) => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ ...labelStyle, color: '#92400e' }}>AM/PM</label>
+                    <select
+                      value={scheduleAmPm}
+                      onChange={(e) => setScheduleAmPm(e.target.value)}
+                      style={{ ...inputStyle, background: '#fff', minWidth: '80px' }}
+                    >
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '28px' }}>
+            {showSchedule ? (
+              <button
+                onClick={handleSchedule}
+                style={{
+                  padding: '14px 36px', borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: '#fff',
+                  border: 'none', cursor: 'pointer', fontSize: '15px', fontWeight: 700,
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  boxShadow: '0 4px 16px rgba(245,158,11,0.3)',
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(245,158,11,0.4)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(245,158,11,0.3)'; }}
+              >
+                <Clock size={18} />
+                Send Scheduled Voice Broadcast
+              </button>
+            ) : (
+              <button
+                onClick={handleSend}
+                style={{
+                  padding: '14px 36px', borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #2a9629, #43a047)', color: '#fff',
+                  border: 'none', cursor: 'pointer', fontSize: '15px', fontWeight: 700,
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  boxShadow: '0 4px 16px rgba(42,150,41,0.3)',
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(42,150,41,0.4)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(42,150,41,0.3)'; }}
+              >
+                <Send size={18} />
+                Send Voice Broadcast
+              </button>
+            )}
+          </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ const labelStyle = {
   fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '6px', display: 'block',
 };
 
-const THEME = '#7c3aed';
+const THEME = '#2a9629';
 
 const categoryOptions = [
   { value: 'numbers', label: 'Number or Numbers', icon: Phone },
@@ -120,10 +120,10 @@ export default function ScheduledVoice() {
   };
 
   return (
-    <div style={{ padding: '24px 28px', background: 'linear-gradient(180deg, #f3efff 0%, #f7f8fa 220px)', minHeight: 'calc(100vh - 52px)' }}>
+    <div style={{ padding: '24px 28px', background: 'linear-gradient(180deg, #f0fdf4 0%, #f7f8fa 220px)', minHeight: 'calc(100vh - 52px)' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '22px' }}>
-        <div style={{ width: '44px', height: '44px', borderRadius: '13px', background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(124,58,237,0.3)' }}>
+        <div style={{ width: '44px', height: '44px', borderRadius: '13px', background: 'linear-gradient(135deg, #2a9629, #43a047)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 16px rgba(42,150,41,0.3)' }}>
           <Clock size={22} color="#fff" />
         </div>
         <div>
@@ -134,13 +134,13 @@ export default function ScheduledVoice() {
 
       {/* Notice */}
       <div style={{
-        background: 'linear-gradient(120deg, #f5f3ff 0%, #ede9fe 100%)',
-        border: '1px solid #ddd6fe', borderLeft: '5px solid #7c3aed',
+        background: 'linear-gradient(120deg, #f0fdf4 0%, #dcfce7 100%)',
+        border: '1px solid #bbf7d0', borderLeft: '5px solid #2a9629',
         borderRadius: '14px', padding: '14px 20px', marginBottom: '20px',
         display: 'flex', gap: '12px', alignItems: 'center',
       }}>
-        <Info size={18} color="#6d28d9" />
-        <p style={{ fontSize: '13px', color: '#4c1d95', margin: 0 }}>
+        <Info size={18} color="#15803d" />
+        <p style={{ fontSize: '13px', color: '#14532d', margin: 0 }}>
           <b>Voice Call Alert</b> — Recipients will receive a phone call with your selected audio at the scheduled time.
         </p>
       </div>
@@ -178,8 +178,8 @@ export default function ScheduledVoice() {
                         display: 'flex', alignItems: 'center', gap: '8px',
                         padding: '10px 16px', borderRadius: '10px', cursor: 'pointer',
                         border: `1.5px solid ${callType === opt.value ? THEME : '#e2e8f0'}`,
-                        background: callType === opt.value ? '#f5f3ff' : '#fff',
-                        color: callType === opt.value ? '#6d28d9' : '#475569',
+                        background: callType === opt.value ? '#f0fdf4' : '#fff',
+                        color: callType === opt.value ? '#15803d' : '#475569',
                         fontSize: '13px', fontWeight: 600, transition: 'all 0.2s ease',
                         flex: 1,
                       }}
@@ -259,8 +259,8 @@ export default function ScheduledVoice() {
                       display: 'flex', alignItems: 'center', gap: '8px',
                       padding: '10px 16px', borderRadius: '10px', cursor: 'pointer',
                       border: `1.5px solid ${recipientCategory === opt.value ? THEME : '#e2e8f0'}`,
-                      background: recipientCategory === opt.value ? '#f5f3ff' : '#fff',
-                      color: recipientCategory === opt.value ? '#6d28d9' : '#475569',
+                        background: recipientCategory === opt.value ? '#f0fdf4' : '#fff',
+                        color: recipientCategory === opt.value ? '#15803d' : '#475569',
                       fontSize: '13px', fontWeight: 600, transition: 'all 0.2s ease',
                       flex: 1,
                     }}
@@ -420,11 +420,11 @@ export default function ScheduledVoice() {
           {scheduleDate && (
             <div style={{
               marginTop: '14px', padding: '10px 16px', borderRadius: '10px',
-              background: '#f5f3ff', border: '1px solid #ddd6fe',
+              background: '#f0fdf4', border: '1px solid #bbf7d0',
               display: 'flex', alignItems: 'center', gap: '8px',
             }}>
               <Clock size={16} color={THEME} />
-              <span style={{ fontSize: '13px', color: '#4c1d95', fontWeight: 600 }}>
+              <span style={{ fontSize: '13px', color: '#14532d', fontWeight: 600 }}>
                 Voice call will be sent on {scheduleDate} at {scheduleHour}:{scheduleMinute} {scheduleAmPm}
               </span>
             </div>
@@ -438,13 +438,13 @@ export default function ScheduledVoice() {
             disabled={sending}
             style={{
               display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 32px',
-              borderRadius: '12px', background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)',
+              borderRadius: '12px', background: 'linear-gradient(135deg, #2a9629, #43a047)',
               color: '#fff', border: 'none', cursor: sending ? 'not-allowed' : 'pointer',
               fontSize: '15px', fontWeight: 700, opacity: sending ? 0.7 : 1,
-              boxShadow: '0 4px 14px rgba(124,58,237,0.35)', transition: 'all 0.25s ease',
+              boxShadow: '0 4px 14px rgba(42,150,41,0.35)', transition: 'all 0.25s ease',
             }}
-            onMouseEnter={(e) => { if (!sending) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(124,58,237,0.45)'; } }}
-            onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(124,58,237,0.35)'; }}
+            onMouseEnter={(e) => { if (!sending) { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(42,150,41,0.45)'; } }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(42,150,41,0.35)'; }}
           >
             <Send size={18} />
             {sending ? 'Scheduling...' : 'Send Scheduled Voice'}

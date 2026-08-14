@@ -27,6 +27,11 @@ import ObdBroadcastReport from './pages/ObdBroadcastReport';
 import VoiceDeliveryReponly from './pages/VoiceDeliveryReponly';
 import SendVoice from './pages/SendVoice';
 import ScheduledVoice from './pages/ScheduledVoice';
+import ManageGroups from './pages/ManageGroups';
+import HttpSmsApi from './pages/HttpSmsApi';
+import HttpEmailApi from './pages/HttpEmailApi';
+import HttpVoiceApi from './pages/HttpVoiceApi';
+import TopUpCredits from './pages/TopUpCredits';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import { clearSession } from './utils/getSession';
@@ -290,6 +295,56 @@ const AppRoutes = () => (
         <ProtectedRoute>
           <Layout>
             <ScheduledVoice />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/manage-groups"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ManageGroups />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/http-sms-api"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <HttpSmsApi />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/http-email-api"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <HttpEmailApi />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/http-voice-api"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <HttpVoiceApi />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/topup-credits"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <TopUpCredits />
           </Layout>
         </ProtectedRoute>
       }
