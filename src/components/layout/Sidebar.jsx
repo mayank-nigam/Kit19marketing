@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getSession } from '../../utils/getSession';
 import './Sidebar.css';
@@ -45,6 +45,15 @@ const Icons = {
   ),
   WhatsApp: () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>
+  ),
+  Voice: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" /><line x1="8" y1="23" x2="16" y2="23" /></svg>
+  ),
+  Upload: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+  ),
+  Mic: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" /><line x1="8" y1="23" x2="16" y2="23" /></svg>
   ),
   Contacts: () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
@@ -100,7 +109,22 @@ const menuItems = [
             ],
           },
           { key: 'send_mail', label: 'Send Mail', icon: Icons.SendSMS, path: '/send-mail' },
-          { key: 'scheduled_mail', label: 'Scheduled Mail', icon: Icons.Schedule, path: '/scheduled-mail' },
+        ],
+      },
+      {
+        key: 'voice', label: 'Voice', icon: Icons.Voice, children: [
+          { key: 'create_ivr', label: 'Create IVR Flow', icon: Icons.Mic, path: '/create-ivr-flow' },
+          { key: 'upload_voice', label: 'Upload Voice', icon: Icons.Upload, path: '/upload-voice' },
+          {
+            key: 'voice_report', label: 'Report', icon: Icons.Report, children: [
+              { key: 'voice_transaction', label: 'Transactions', icon: Icons.Report, path: '/voice-transaction' },
+              { key: 'voice_delivery_report', label: 'Delivery Report', icon: Icons.Report, path: '/voice-delivery-report' },
+              { key: 'obd_broadcast_report', label: 'Mobile Look Like OBD Report', icon: Icons.Report, path: '/obd-broadcast-report' },
+              { key: 'voice_delivery_reponly', label: 'Voice Delivery Report Only', icon: Icons.Report, path: '/voice-delivery-reponly' },
+            ],
+          },
+          { key: 'send_voice', label: 'Send Voice', icon: Icons.SendSMS, path: '/send-voice' },
+          { key: 'scheduled_voice', label: 'Scheduled Voice', icon: Icons.Schedule, path: '/scheduled-voice' },
         ],
       },
     ],
@@ -108,15 +132,15 @@ const menuItems = [
   { key: 'settings', label: 'Settings', icon: Icons.Settings, path: '/settings' },
 ];
 
-function MenuItem({ item, activeMenu, onNavigate, level = 0 }) {
-  const [expanded, setExpanded] = useState(false);
+function MenuItem({ item, activeMenu, onNavigate, level = 0, expandedKeys, toggleExpand }) {
   const hasChildren = item.children && item.children.length > 0;
   const isActive = activeMenu === item.key;
-  const isExpanded = expanded || (hasChildren && item.children.some(c => activeMenu === c.key || (c.children && c.children.some(cc => activeMenu === cc.key))));
+  const isExpanded = expandedKeys.includes(item.key);
 
-  const handleClick = () => {
+  const handleClick = (e) => {
+    e.stopPropagation();
     if (hasChildren) {
-      setExpanded(!expanded);
+      toggleExpand(item.key);
     } else if (item.path) {
       onNavigate(item.path);
     }
@@ -146,6 +170,8 @@ function MenuItem({ item, activeMenu, onNavigate, level = 0 }) {
               activeMenu={activeMenu}
               onNavigate={onNavigate}
               level={level + 1}
+              expandedKeys={expandedKeys}
+              toggleExpand={toggleExpand}
             />
           ))}
         </div>
@@ -179,6 +205,34 @@ export default function Sidebar({ isSidebarCollapsed, isMobileMenuOpen, setIsMob
 
   const activeMenu = getActiveKey();
 
+  // Find parent keys for active menu item
+  const getParentKeys = (items, targetKey, parents = []) => {
+    for (const item of items) {
+      if (item.key === targetKey) return parents;
+      if (item.children) {
+        const result = getParentKeys(item.children, targetKey, [...parents, item.key]);
+        if (result) return result;
+      }
+    }
+    return null;
+  };
+
+  const activeParentKeys = getParentKeys(menuItems, activeMenu) || [];
+  const [expandedKeys, setExpandedKeys] = useState(activeParentKeys);
+
+  // Auto-expand parent menus when active menu changes
+  useEffect(() => {
+    if (activeParentKeys.length > 0) {
+      setExpandedKeys((prev) => [...new Set([...prev, ...activeParentKeys])]);
+    }
+  }, [activeMenu]);
+
+  const toggleExpand = (key) => {
+    setExpandedKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
   const handleMenuClick = (path) => {
     navigate(path);
     if (setIsMobileMenuOpen) setIsMobileMenuOpen(false);
@@ -193,6 +247,8 @@ export default function Sidebar({ isSidebarCollapsed, isMobileMenuOpen, setIsMob
             item={item}
             activeMenu={activeMenu}
             onNavigate={handleMenuClick}
+            expandedKeys={expandedKeys}
+            toggleExpand={toggleExpand}
           />
         ))}
       </div>

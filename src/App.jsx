@@ -19,6 +19,14 @@ import AddMailTemplate from './pages/AddMailTemplate';
 import SendMail from './pages/SendMail';
 import EmailTransaction from './pages/EmailTransaction';
 import EmailDeliveryReport from './pages/EmailDeliveryReport';
+import CreateIVR from './pages/CreateIVR';
+import UploadVoice from './pages/UploadVoice';
+import VoiceTransaction from './pages/VoiceTransaction';
+import VoiceDeliveryReport from './pages/VoiceDeliveryReport';
+import ObdBroadcastReport from './pages/ObdBroadcastReport';
+import VoiceDeliveryReponly from './pages/VoiceDeliveryReponly';
+import SendVoice from './pages/SendVoice';
+import ScheduledVoice from './pages/ScheduledVoice';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import { clearSession } from './utils/getSession';
@@ -202,6 +210,86 @@ const AppRoutes = () => (
         <ProtectedRoute>
           <Layout>
             <EmailDeliveryReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/create-ivr-flow"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <CreateIVR />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/upload-voice"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <UploadVoice />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/voice-transaction"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <VoiceTransaction />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/voice-delivery-report"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <VoiceDeliveryReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/obd-broadcast-report"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ObdBroadcastReport />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/voice-delivery-reponly"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <VoiceDeliveryReponly />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/send-voice"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <SendVoice />
+          </Layout>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/scheduled-voice"
+      element={
+        <ProtectedRoute>
+          <Layout>
+            <ScheduledVoice />
           </Layout>
         </ProtectedRoute>
       }

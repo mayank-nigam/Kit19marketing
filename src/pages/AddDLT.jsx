@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
-import { insertDltRegistration, updateDltRegistration } from '../services/dltService';
 
 const GREEN = '#2a9629';
 
@@ -41,12 +40,7 @@ export default function AddDLT({ isOpen, onClose, dlt, onSave }) {
 
     setSaving(true);
     try {
-      if (dlt) {
-        await updateDltRegistration({ ...formData, Id: dlt.Id });
-      } else {
-        await insertDltRegistration(formData);
-      }
-      onSave();
+      onSave(formData);
     } catch (err) {
       setError(err.message || 'Failed to save DLT registration');
     } finally {

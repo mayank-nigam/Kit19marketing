@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Search, Loader2, Inbox, Trash2, Edit2, Plus, FileText, Mail, ChevronDown
+  Search, Inbox, Trash2, Edit2, Plus, FileText
 } from 'lucide-react';
-import { getMailTemplateList, addMailTemplate, deleteMailTemplate } from '../services/mailService';
 import { toast } from 'react-toastify';
 
 const columns = [
@@ -11,7 +10,7 @@ const columns = [
   { key: 'MailSubject', label: 'Subject', width: '22%' },
   { key: 'DynamicValuesFrom', label: 'Dynamic Values From', width: '14%' },
   { key: 'CreatedOn', label: 'Created Date', width: '14%' },
-  { key: 'User_Login', label: 'Created By', width: '12%' },
+  { key: 'CreatedBy', label: 'Created By', width: '12%' },
   { key: '_actions', label: 'Actions', width: '80px' },
 ];
 
@@ -22,58 +21,29 @@ const iconBtn = {
   transition: 'all 0.2s ease', background: '#f8fafc',
 };
 
+const initialTemplates = [
+  { Id: 1, Name: 'Welcome Email', MailSubject: 'Welcome to Kit19!', DynamicValuesFrom: 'Enquiry', CreatedOn: '2024-01-15', CreatedBy: 'admin', IsSMS: false },
+  { Id: 2, Name: 'Follow Up', MailSubject: 'Following up on your inquiry', DynamicValuesFrom: 'Leads', CreatedOn: '2024-02-10', CreatedBy: 'admin', IsSMS: false },
+  { Id: 3, Name: 'Newsletter', MailSubject: 'Monthly Newsletter - Kit19', DynamicValuesFrom: 'List', CreatedOn: '2024-02-20', CreatedBy: 'marketing', IsSMS: false },
+  { Id: 4, Name: 'Promotional Offer', MailSubject: 'Special Discount Inside!', DynamicValuesFrom: 'Leads', CreatedOn: '2024-03-05', CreatedBy: 'admin', IsSMS: false },
+  { Id: 5, Name: 'Thank You', MailSubject: 'Thank you for your purchase', DynamicValuesFrom: 'Enquiry', CreatedOn: '2024-03-12', CreatedBy: 'admin', IsSMS: false },
+  { Id: 6, Name: 'Password Reset', MailSubject: 'Reset your password', DynamicValuesFrom: 'Enquiry', CreatedOn: '2024-03-18', CreatedBy: 'admin', IsSMS: false },
+  { Id: 7, Name: 'Order Confirmation', MailSubject: 'Your order has been confirmed', DynamicValuesFrom: 'Enquiry', CreatedOn: '2024-04-01', CreatedBy: 'admin', IsSMS: false },
+  { Id: 8, Name: 'Feedback Request', MailSubject: 'We value your feedback', DynamicValuesFrom: 'List', CreatedOn: '2024-04-10', CreatedBy: 'marketing', IsSMS: false },
+];
+
 export default function AddMailTemplate() {
-  const [templateList, setTemplateList] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [templateList, setTemplateList] = useState(initialTemplates);
   const [searchText, setSearchText] = useState('');
-  const [pagination, setPagination] = useState({ start: 0, length: 20, total: 0 });
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [formData, setFormData] = useState({ name: '', subject: '', body: '', dynamicValuesFrom: 'Enquiry' });
-  const [saving, setSaving] = useState(false);
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
-  const [dropdownOpen, setDropdownOpen] = useState(null);
-
-  const fetchTemplateList = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getMailTemplateList({
-        searchText,
-        start: pagination.start,
-        length: pagination.length,
-      });
-      if (res && res.Details && Array.isArray(res.Details) && res.Details.length > 0) {
-        setTemplateList(res.Details);
-        setPagination((prev) => ({ ...prev, total: res.TotalRecords || res.Details.length || 0 }));
-      } else {
-        setTemplateList([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
-      }
-    } catch {
-      setTemplateList([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [searchText, pagination.start, pagination.length]);
-
-  useEffect(() => {
-    fetchTemplateList();
-  }, [fetchTemplateList]);
-
-  useEffect(() => {
-    const handleClickOutside = () => setDropdownOpen(null);
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
 
   const handleSearch = (e) => {
     setSearchText(e.target.value);
-    setPagination((prev) => ({ ...prev, start: 0 }));
   };
-
-  const handleSearchSubmit = () => fetchTemplateList();
 
   const handleSort = (key) => {
     if (key === '_actions') return;
@@ -85,7 +55,14 @@ export default function AddMailTemplate() {
     }
   };
 
-  const sortedTemplateList = [...templateList].sort((a, b) => {
+  const filteredList = searchText
+    ? templateList.filter((tpl) =>
+        tpl.Name.toLowerCase().includes(searchText.toLowerCase()) ||
+        tpl.MailSubject.toLowerCase().includes(searchText.toLowerCase())
+      )
+    : templateList;
+
+  const sortedTemplateList = [...filteredList].sort((a, b) => {
     if (!sortKey) return 0;
     const aVal = a[sortKey] ?? '';
     const bVal = b[sortKey] ?? '';
@@ -112,26 +89,21 @@ export default function AddMailTemplate() {
     setFormData({
       name: template.Name || '',
       subject: template.MailSubject || '',
-      body: template.MailContent || template.Body || '',
+      body: template.Body || '',
       dynamicValuesFrom: template.DynamicValuesFrom || 'Enquiry',
     });
     setShowAddModal(true);
     setDropdownOpen(null);
   };
 
-  const handleDelete = async (templateId) => {
+  const handleDelete = (templateId) => {
     if (!window.confirm('Deleting a template will rearrange all the subsequent templates with higher sequences. Do you want to continue?')) return;
-    try {
-      await deleteMailTemplate({ templateId });
-      toast.success('Template deleted successfully');
-      fetchTemplateList();
-    } catch {
-      toast.error('Failed to delete template');
-    }
+    setTemplateList(templateList.filter((t) => t.Id !== templateId));
+    toast.success('Template deleted successfully');
     setDropdownOpen(null);
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!formData.name.trim()) {
       toast.error('Please enter a template name');
       return;
@@ -140,21 +112,31 @@ export default function AddMailTemplate() {
       toast.error('Template name must be up to 50 characters');
       return;
     }
-    setSaving(true);
-    try {
-      await addMailTemplate(formData);
-      toast.success(editingTemplate ? 'Template updated' : 'Template added successfully');
-      setShowAddModal(false);
-      fetchTemplateList();
-    } catch {
-      toast.error('Failed to save template');
-    } finally {
-      setSaving(false);
+    if (editingTemplate) {
+      setTemplateList(templateList.map((t) =>
+        t.Id === editingTemplate.Id
+          ? { ...t, Name: formData.name, MailSubject: formData.subject, DynamicValuesFrom: formData.dynamicValuesFrom }
+          : t
+      ));
+      toast.success('Template updated');
+    } else {
+      const newTemplate = {
+        Id: templateList.length + 1,
+        Name: formData.name,
+        MailSubject: formData.subject,
+        DynamicValuesFrom: formData.dynamicValuesFrom,
+        CreatedOn: new Date().toISOString().split('T')[0],
+        CreatedBy: 'admin',
+        IsSMS: false,
+      };
+      setTemplateList([...templateList, newTemplate]);
+      toast.success('Template added successfully');
     }
+    setShowAddModal(false);
   };
 
-  const start = pagination.total > 0 ? pagination.start + 1 : 0;
-  const end = Math.min(pagination.start + pagination.length, pagination.total);
+  const start = sortedTemplateList.length > 0 ? 1 : 0;
+  const end = sortedTemplateList.length;
 
   return (
     <div style={{
@@ -196,7 +178,7 @@ export default function AddMailTemplate() {
             padding: '10px 20px', borderRadius: '10px',
             background: 'linear-gradient(135deg, #2a9629, #43a047)',
             color: '#fff', border: 'none', cursor: 'pointer',
-            fontSize: '14px', fontWeight: 600, fontFamily: "'Plus Jakarta Sans', sans-serif",
+            fontSize: '14px', fontWeight: 600,
             boxShadow: '0 4px 12px rgba(42,150,41,0.3)',
             transition: 'all 0.25s ease',
           }}
@@ -226,7 +208,6 @@ export default function AddMailTemplate() {
                 placeholder="Search by Template Name or Subject..."
                 value={searchText}
                 onChange={handleSearch}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
                 style={{
                   padding: '9px 14px 9px 36px', border: '1.5px solid #e2e8f0', borderRadius: '10px',
                   fontSize: '13px', width: '320px', outline: 'none', background: '#f8fafc',
@@ -236,27 +217,13 @@ export default function AddMailTemplate() {
                 onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.background = '#f8fafc'; e.target.style.boxShadow = 'none'; }}
               />
             </div>
-            <button
-              onClick={handleSearchSubmit}
-              style={{
-                padding: '9px 16px', borderRadius: '10px', background: '#f1f5f9',
-                color: '#475569', border: '1.5px solid #e2e8f0', cursor: 'pointer',
-                fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#2a9629'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#2a9629'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#475569'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
-            >
-              <Search size={14} />
-              Search
-            </button>
           </div>
           <span style={{
             padding: '6px 14px', borderRadius: '99px', fontSize: '12px', fontWeight: 600,
             background: 'linear-gradient(135deg, #2a9629, #43a047)', color: '#fff',
             boxShadow: '0 2px 8px rgba(42,150,41,0.25)',
           }}>
-            {pagination.total > 0 ? `${start}–${end} of ${pagination.total}` : '0 entries'}
+            {sortedTemplateList.length > 0 ? `${start}–${end} of ${sortedTemplateList.length}` : '0 entries'}
           </span>
         </div>
 
@@ -281,14 +248,7 @@ export default function AddMailTemplate() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length} style={{ padding: '70px', textAlign: 'center', color: '#94a3b8' }}>
-                    <Loader2 size={26} style={{ animation: 'spin 1s linear infinite', marginRight: '10px', verticalAlign: 'middle', color: '#2a9629' }} />
-                    <span style={{ fontSize: '14px', fontWeight: 500 }}>Loading templates...</span>
-                  </td>
-                </tr>
-              ) : sortedTemplateList.length === 0 ? (
+              {sortedTemplateList.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} style={{ padding: '70px', textAlign: 'center' }}>
                     <div style={{
@@ -303,7 +263,7 @@ export default function AddMailTemplate() {
                 </tr>
               ) : (
                 sortedTemplateList.map((tpl, idx) => (
-                  <tr key={tpl.Id || idx} style={{
+                  <tr key={tpl.Id} style={{
                     background: '#fff',
                     transition: 'background 0.15s ease',
                     animation: `fadeIn 0.3s ease ${idx * 0.03}s both`,
@@ -312,7 +272,7 @@ export default function AddMailTemplate() {
                     onMouseLeave={(e) => { e.currentTarget.style.background = '#fff'; }}
                   >
                     <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
-                      {tpl.IsSMS === 'True' || tpl.IsSMS === true ? (
+                      {tpl.IsSMS ? (
                         <span style={{
                           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                           width: '28px', height: '28px', borderRadius: '8px',
@@ -340,13 +300,13 @@ export default function AddMailTemplate() {
                           <FileText size={16} color="#2a9629" />
                         </div>
                         <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
-                          {tpl.Name || '-'}
+                          {tpl.Name}
                         </span>
                       </div>
                     </td>
                     <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
                       <span style={{ fontSize: '13px', color: '#64748b' }}>
-                        {tpl.MailSubject || '-'}
+                        {tpl.MailSubject}
                       </span>
                     </td>
                     <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
@@ -355,72 +315,43 @@ export default function AddMailTemplate() {
                         background: '#f0fdf4', color: '#166534', fontSize: '12.5px', fontWeight: 600,
                         border: '1px solid #bbf7d0',
                       }}>
-                        {tpl.DynamicValuesFrom || '-'}
+                        {tpl.DynamicValuesFrom}
                       </span>
                     </td>
                     <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
                       <span style={{ fontSize: '13px', color: '#64748b' }}>
-                        {tpl.CreatedOn || '-'}
+                        {tpl.CreatedOn}
                       </span>
                     </td>
                     <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
                       <span style={{ fontSize: '13px', color: '#64748b' }}>
-                        {tpl.User_Login || tpl.CreatedBy || '-'}
+                        {tpl.CreatedBy}
                       </span>
                     </td>
-                    <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
-                      <div style={{ position: 'relative', display: 'inline-block' }}>
+                    <td style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9' }}>
+                      <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', alignItems: 'center' }}>
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDropdownOpen(dropdownOpen === (tpl.Id || idx) ? null : (tpl.Id || idx));
-                          }}
+                          onClick={() => handleEdit(tpl)}
+                          title="Edit"
                           style={{
-                            ...iconBtn, color: '#64748b', width: '32px', height: '32px',
+                            ...iconBtn, color: '#0891b2', width: '30px', height: '30px',
                           }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#f0fdf4'; e.currentTarget.style.borderColor = '#0891b2'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                         >
-                          <ChevronDown size={14} />
+                          <Edit2 size={14} />
                         </button>
-                        {dropdownOpen === (tpl.Id || idx) && (
-                          <div style={{
-                            position: 'absolute', right: 0, top: '100%', zIndex: 20,
-                            background: '#fff', borderRadius: '12px',
-                            boxShadow: '0 10px 40px rgba(0,0,0,0.12)',
-                            border: '1px solid #f1f5f9', minWidth: '160px',
-                            overflow: 'hidden',
-                          }} onClick={(e) => e.stopPropagation()}>
-                            <button
-                              onClick={() => handleEdit(tpl)}
-                              style={{
-                                width: '100%', padding: '10px 16px', display: 'flex',
-                                alignItems: 'center', gap: '8px', border: 'none', background: 'none',
-                                cursor: 'pointer', fontSize: '13px', color: '#374151',
-                                transition: 'background 0.15s ease',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.background = '#f0fdf4'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
-                            >
-                              <Edit2 size={14} color="#0891b2" />
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleDelete(tpl.Id)}
-                              style={{
-                                width: '100%', padding: '10px 16px', display: 'flex',
-                                alignItems: 'center', gap: '8px', border: 'none', background: 'none',
-                                cursor: 'pointer', fontSize: '13px', color: '#dc2626',
-                                transition: 'background 0.15s ease',
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.background = '#fef2f2'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
-                            >
-                              <Trash2 size={14} />
-                              Delete
-                            </button>
-                          </div>
-                        )}
+                        <button
+                          onClick={() => handleDelete(tpl.Id)}
+                          title="Delete"
+                          style={{
+                            ...iconBtn, color: '#dc2626', width: '30px', height: '30px',
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#fef2f2'; e.currentTarget.style.borderColor = '#dc2626'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -431,7 +362,7 @@ export default function AddMailTemplate() {
         </div>
 
         {/* Pagination */}
-        {!loading && sortedTemplateList.length > 0 && (
+        {sortedTemplateList.length > 0 && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             flexWrap: 'wrap', gap: '12px', padding: '14px 20px',
@@ -439,47 +370,8 @@ export default function AddMailTemplate() {
           }}>
             <span style={{ fontSize: '13px', color: '#94a3b8' }}>
               Showing <b style={{ color: '#475569' }}>{start}–{end}</b> of{' '}
-              <b style={{ color: '#475569' }}>{pagination.total}</b> templates
+              <b style={{ color: '#475569' }}>{sortedTemplateList.length}</b> templates
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: Math.max(0, prev.start - prev.length) }))}
-                disabled={pagination.start === 0}
-                style={{
-                  padding: '7px 16px', borderRadius: '9px', cursor: pagination.start === 0 ? 'not-allowed' : 'pointer',
-                  background: pagination.start === 0 ? '#f8fafc' : '#fff', color: pagination.start === 0 ? '#cbd5e1' : '#475569',
-                  border: '1.5px solid #e2e8f0', fontSize: '13px', fontWeight: 600,
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => { if (!e.currentTarget.disabled) { e.currentTarget.style.background = '#2a9629'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#2a9629'; } }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = pagination.start === 0 ? '#f8fafc' : '#fff'; e.currentTarget.style.color = pagination.start === 0 ? '#cbd5e1' : '#475569'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
-              >
-                ← Previous
-              </button>
-              <span style={{
-                minWidth: '36px', height: '36px', borderRadius: '9px',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                background: 'linear-gradient(135deg, #2a9629, #43a047)', color: '#fff',
-                fontSize: '13px', fontWeight: 700,
-                boxShadow: '0 2px 8px rgba(42,150,41,0.3)',
-              }}>
-                {Math.floor(pagination.start / pagination.length) + 1}
-              </span>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: prev.start + prev.length }))}
-                disabled={end >= pagination.total}
-                style={{
-                  padding: '7px 16px', borderRadius: '9px', cursor: end >= pagination.total ? 'not-allowed' : 'pointer',
-                  background: end >= pagination.total ? '#f8fafc' : '#fff', color: end >= pagination.total ? '#cbd5e1' : '#475569',
-                  border: '1.5px solid #e2e8f0', fontSize: '13px', fontWeight: 600,
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseEnter={(e) => { if (!e.currentTarget.disabled) { e.currentTarget.style.background = '#2a9629'; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = '#2a9629'; } }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = end >= pagination.total ? '#f8fafc' : '#fff'; e.currentTarget.style.color = end >= pagination.total ? '#cbd5e1' : '#475569'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
-              >
-                Next →
-              </button>
-            </div>
           </div>
         )}
       </div>
@@ -623,21 +515,34 @@ export default function AddMailTemplate() {
               </button>
               <button
                 onClick={handleSave}
-                disabled={saving}
                 style={{
                   padding: '10px 20px', borderRadius: '10px',
-                  background: saving ? '#94a3b8' : 'linear-gradient(135deg, #2a9629, #43a047)',
-                  color: '#fff', border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
+                  background: 'linear-gradient(135deg, #2a9629, #43a047)',
+                  color: '#fff', border: 'none', cursor: 'pointer',
                   fontSize: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px',
                 }}
               >
-                {saving && <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />}
                 {editingTemplate ? 'Update Template' : 'Save Template'}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <style>{`
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes slideUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </div>
   );
 }

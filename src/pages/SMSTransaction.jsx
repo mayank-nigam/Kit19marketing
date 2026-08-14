@@ -1,10 +1,28 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Search, Loader2, Inbox, Download, CalendarDays,
   CreditCard, TrendingUp, TrendingDown, Wallet
 } from 'lucide-react';
-import { getSmsTransactionReport } from '../services/smsReportService';
 import { toast } from 'react-toastify';
+
+const staticTransactions = [
+  { Fromdate: '12-Aug-2026', Debits: '0', Credits: '5000', Balance: '50000', User_Login: 'admin@kit19.com', Cr_Type: 'CR', Remarks: 'SMS pack purchase - 50,000 credits' },
+  { Fromdate: '12-Aug-2026', Debits: '120', Credits: '0', Balance: '48880', User_Login: 'admin@kit19.com', Cr_Type: 'DR', Remarks: 'Promotional SMS campaign - Rakhi Offer' },
+  { Fromdate: '11-Aug-2026', Debits: '0', Credits: '2500', Balance: '52500', User_Login: 'sales@kit19.com', Cr_Type: 'CR', Remarks: 'Credit allocation from admin' },
+  { Fromdate: '11-Aug-2026', Debits: '75', Credits: '0', Balance: '48755', User_Login: 'marketing@kit19.com', Cr_Type: 'DR', Remarks: 'Transactional SMS - OTP delivery' },
+  { Fromdate: '10-Aug-2026', Debits: '0', Credits: '10000', Balance: '62500', User_Login: 'admin@kit19.com', Cr_Type: 'CR', Remarks: 'Renewal pack - 100,000 credits' },
+  { Fromdate: '10-Aug-2026', Debits: '240', Credits: '0', Balance: '48360', User_Login: 'sales@kit19.com', Cr_Type: 'DR', Remarks: 'Festival campaign - Independence Day' },
+  { Fromdate: '09-Aug-2026', Debits: '60', Credits: '0', Balance: '48240', User_Login: 'admin@kit19.com', Cr_Type: 'DR', Remarks: 'Trial credits used by user demo@kit19.com' },
+  { Fromdate: '09-Aug-2026', Debits: '0', Credits: '1000', Balance: '64000', User_Login: 'marketing@kit19.com', Cr_Type: 'CR', Remarks: 'Bonus credits - referral program' },
+  { Fromdate: '08-Aug-2026', Debits: '180', Credits: '0', Balance: '47860', User_Login: 'admin@kit19.com', Cr_Type: 'DR', Remarks: 'Weekend promotional blast' },
+  { Fromdate: '08-Aug-2026', Debits: '45', Credits: '0', Balance: '47815', User_Login: 'sales@kit19.com', Cr_Type: 'DR', Remarks: 'Transactional SMS - order status update' },
+  { Fromdate: '07-Aug-2026', Debits: '0', Credits: '5000', Balance: '69000', User_Login: 'admin@kit19.com', Cr_Type: 'CR', Remarks: 'Monthly plan top-up' },
+  { Fromdate: '07-Aug-2026', Debits: '90', Credits: '0', Balance: '47725', User_Login: 'marketing@kit19.com', Cr_Type: 'DR', Remarks: 'App push campaign SMS notifications' },
+  { Fromdate: '06-Aug-2026', Debits: '30', Credits: '0', Balance: '47695', User_Login: 'demo@kit19.com', Cr_Type: 'DR', Remarks: 'OTP verification SMS' },
+  { Fromdate: '06-Aug-2026', Debits: '0', Credits: '1500', Balance: '70500', User_Login: 'sales@kit19.com', Cr_Type: 'CR', Remarks: 'Credit adjustment by support team' },
+  { Fromdate: '05-Aug-2026', Debits: '200', Credits: '0', Balance: '47495', User_Login: 'admin@kit19.com', Cr_Type: 'DR', Remarks: 'Diwali advance campaign' },
+  { Fromdate: '05-Aug-2026', Debits: '55', Credits: '0', Balance: '47440', User_Login: 'sales@kit19.com', Cr_Type: 'DR', Remarks: 'Transactional SMS - payment confirmation' },
+];
 
 const columns = [
   { key: 'Fromdate', label: 'Date', width: '18%' },
@@ -29,40 +47,48 @@ const labelStyle = {
 export default function SMSTransaction() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [fromDate, setFromDate] = useState(new Date().toISOString().split('T')[0]);
-  const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fromDate, setFromDate] = useState('2026-08-05');
+  const [toDate, setToDate] = useState('2026-08-12');
   const [userLogin, setUserLogin] = useState('');
   const [searched, setSearched] = useState(false);
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
   const [pagination, setPagination] = useState({ start: 0, length: 25, total: 0 });
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(() => {
     setLoading(true);
-    try {
-      const res = await getSmsTransactionReport({
-        fromDate,
-        toDate,
-        userLogin,
-      });
-      const list = res?.Details || res?.data || res || [];
-      const arr = Array.isArray(list) ? list : [];
-      setData(arr);
-      setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
-      setSearched(true);
-    } catch {
-      toast.error('Failed to fetch transaction report');
-      setData([]);
-      setPagination((prev) => ({ ...prev, total: 0, start: 0 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [fromDate, toDate, userLogin]);
+    setTimeout(() => {
+      try {
+        const lowerLogin = (userLogin || '').trim().toLowerCase();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const arr = staticTransactions.filter((t) => {
+          const matchesLogin = !lowerLogin || (t.User_Login || '').toLowerCase().includes(lowerLogin);
+          const [d, m, y] = (t.Fromdate || '').split('-');
+          const iso = months.indexOf(m) >= 0 ? `${y}-${String(months.indexOf(m) + 1).padStart(2, '0')}-${d}` : '';
+          const matchesDate = (!fromDate || iso >= fromDate) && (!toDate || iso <= toDate);
+          return matchesLogin && matchesDate;
+        });
+        setData(arr);
+        setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
+        setSearched(true);
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
+  }, [userLogin, fromDate, toDate]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     fetchData();
   };
+
+  const didMount = useRef(false);
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      fetchData();
+    }
+  }, [fetchData]);
 
   const handleSort = (key) => {
     if (sortKey === key) {

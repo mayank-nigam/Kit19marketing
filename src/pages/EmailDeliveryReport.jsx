@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Search, Loader2, Inbox, Download, Calendar, User, Filter,
-  Mail, CheckCircle, XCircle, Clock, FileText
+  Search, Inbox, Download, Calendar, User, Filter,
+  Mail, CheckCircle, XCircle, Clock
 } from 'lucide-react';
-import { getEmailDeliveryReportList, exportEmailDeliveryReport } from '../services/emailReportService';
 import { toast } from 'react-toastify';
 
 const columns = [
@@ -22,62 +21,36 @@ const STATUS_MAP = {
   bounced: { color: '#dc2626', bg: '#fef2f2', border: '#fecaca', icon: XCircle },
 };
 
+const initialData = [
+  { Id: 1, SentDateTime: '2024-03-15 10:30:00', Email_Id: 'user1@example.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'Welcome to Kit19!', Status: 'Delivered' },
+  { Id: 2, SentDateTime: '2024-03-15 10:31:00', Email_Id: 'user2@example.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'Welcome to Kit19!', Status: 'Delivered' },
+  { Id: 3, SentDateTime: '2024-03-15 10:32:00', Email_Id: 'user3@example.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'Welcome to Kit19!', Status: 'Failed' },
+  { Id: 4, SentDateTime: '2024-03-15 11:00:00', Email_Id: 'client1@business.com', ReplyTo: 'sales@kit19.com', Email_Subject: 'Special Discount Inside!', Status: 'Delivered' },
+  { Id: 5, SentDateTime: '2024-03-15 11:05:00', Email_Id: 'client2@business.com', ReplyTo: 'sales@kit19.com', Email_Subject: 'Special Discount Inside!', Status: 'Bounced' },
+  { Id: 6, SentDateTime: '2024-03-14 09:15:00', Email_Id: 'contact@xyzcorp.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'Monthly Newsletter - Kit19', Status: 'Delivered' },
+  { Id: 7, SentDateTime: '2024-03-14 09:16:00', Email_Id: 'info@xyzcorp.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'Monthly Newsletter - Kit19', Status: 'Pending' },
+  { Id: 8, SentDateTime: '2024-03-14 14:30:00', Email_Id: 'demo@test.com', ReplyTo: 'support@kit19.com', Email_Subject: 'Your order has been confirmed', Status: 'Delivered' },
+  { Id: 9, SentDateTime: '2024-03-13 16:45:00', Email_Id: 'lead@startup.io', ReplyTo: 'sales@kit19.com', Email_Subject: 'Following up on your inquiry', Status: 'Sent' },
+  { Id: 10, SentDateTime: '2024-03-13 16:50:00', Email_Id: 'invalid@bademail.com', ReplyTo: 'sales@kit19.com', Email_Subject: 'Following up on your inquiry', Status: 'Failed' },
+  { Id: 11, SentDateTime: '2024-03-12 08:00:00', Email_Id: 'customer@shop.com', ReplyTo: 'noreply@kit19.com', Email_Subject: 'Thank you for your purchase', Status: 'Delivered' },
+  { Id: 12, SentDateTime: '2024-03-12 08:05:00', Email_Id: 'feedback@review.com', ReplyTo: 'marketing@kit19.com', Email_Subject: 'We value your feedback', Status: 'Delivered' },
+];
+
 export default function EmailDeliveryReport() {
-  const [dataList, setDataList] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [dataList] = useState(initialData);
   const [name, setName] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [pagination, setPagination] = useState({ start: 0, length: 15, total: 0 });
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
   const [showFilters, setShowFilters] = useState(true);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getEmailDeliveryReportList({
-        fromDate,
-        toDate,
-        name,
-        start: pagination.start,
-        length: pagination.length,
-      });
-      if (res && res.Details && Array.isArray(res.Details) && res.Details.length > 0) {
-        setDataList(res.Details);
-        setPagination((prev) => ({ ...prev, total: res.TotalRecords || res.Details.length || 0 }));
-      } else {
-        setDataList([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
-      }
-    } catch {
-      setDataList([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [fromDate, toDate, name, pagination.start, pagination.length]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
   const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, start: 0 }));
-    fetchData();
+    toast.info('Search applied');
   };
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      await exportEmailDeliveryReport({ fromDate, toDate, name });
-      toast.success('Export completed');
-    } catch {
-      toast.error('Export failed');
-    } finally {
-      setExporting(false);
-    }
+  const handleExport = () => {
+    toast.success('Export completed');
   };
 
   const handleSort = (key) => {
@@ -89,7 +62,14 @@ export default function EmailDeliveryReport() {
     }
   };
 
-  const sortedList = [...dataList].sort((a, b) => {
+  const filteredList = dataList.filter((row) => {
+    if (name && row.Email_Id !== name) return false;
+    if (fromDate && row.SentDateTime.split(' ')[0] < fromDate) return false;
+    if (toDate && row.SentDateTime.split(' ')[0] > toDate) return false;
+    return true;
+  });
+
+  const sortedList = [...filteredList].sort((a, b) => {
     if (!sortKey) return 0;
     const aVal = a[sortKey] ?? '';
     const bVal = b[sortKey] ?? '';
@@ -109,9 +89,6 @@ export default function EmailDeliveryReport() {
     const found = STATUS_MAP[key] || { color: '#666', bg: '#f3f4f6', border: '#e5e7eb', icon: Mail };
     return found;
   };
-
-  const start = pagination.total > 0 ? pagination.start + 1 : 0;
-  const end = Math.min(pagination.start + pagination.length, pagination.total);
 
   return (
     <div style={{ padding: 0, minHeight: 'calc(100vh - 52px)' }}>
@@ -133,10 +110,9 @@ export default function EmailDeliveryReport() {
           </button>
           <button
             onClick={handleExport}
-            disabled={exporting}
             style={headerBtn}
           >
-            {exporting ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={16} />}
+            <Download size={16} />
             Export
           </button>
         </div>
@@ -174,11 +150,11 @@ export default function EmailDeliveryReport() {
                   style={{ ...inputField, cursor: 'pointer', background: 'transparent' }}
                 >
                   <option value="">All</option>
-                  <option value="abcd@gmail.com">abcd@gmail.com</option>
-                  <option value="contactus@email19.in">contactus@email19.in</option>
-                  <option value="demo@email19.in">demo@email19.in</option>
-                  <option value="mail@concepttc.com">mail@concepttc.com</option>
-                  <option value="sales@pelsoftlabs.in">sales@pelsoftlabs.in</option>
+                  <option value="user1@example.com">user1@example.com</option>
+                  <option value="user2@example.com">user2@example.com</option>
+                  <option value="client1@business.com">client1@business.com</option>
+                  <option value="contact@xyzcorp.com">contact@xyzcorp.com</option>
+                  <option value="demo@test.com">demo@test.com</option>
                 </select>
               </div>
             </div>
@@ -227,7 +203,7 @@ export default function EmailDeliveryReport() {
             padding: '5px 14px', borderRadius: '4px', fontSize: '13px', fontWeight: 600,
             background: '#0891b2', color: '#fff',
           }}>
-            {pagination.total > 0 ? `${start} to ${end} of ${pagination.total} records` : 'No records'}
+            {sortedList.length > 0 ? `1 to ${sortedList.length} of ${sortedList.length} records` : 'No records'}
           </span>
         </div>
 
@@ -250,14 +226,7 @@ export default function EmailDeliveryReport() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
-                    <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', marginRight: '8px', verticalAlign: 'middle', color: '#2a9629' }} />
-                    Loading report...
-                  </td>
-                </tr>
-              ) : sortedList.length === 0 ? (
+              {sortedList.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
                     <Inbox size={36} style={{ color: '#ccc', marginBottom: '10px' }} />
@@ -269,25 +238,25 @@ export default function EmailDeliveryReport() {
                   const statusStyle = getStatusStyle(row.Status);
                   const StatusIcon = statusStyle.icon;
                   return (
-                    <tr key={idx} style={{
+                    <tr key={row.Id} style={{
                       background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
                       borderBottom: '1px solid #eee',
                     }}>
                       <td style={tdStyle}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Calendar size={13} color="#999" />
-                          {row.SentDateTime || '-'}
+                          {row.SentDateTime}
                         </span>
                       </td>
                       <td style={tdStyle}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <Mail size={13} color="#999" />
-                          {row.Email_Id || '-'}
+                          {row.Email_Id}
                         </span>
                       </td>
-                      <td style={tdStyle}>{row.ReplyTo || '-'}</td>
+                      <td style={tdStyle}>{row.ReplyTo}</td>
                       <td style={tdStyle}>
-                        <span style={{ fontWeight: 500 }}>{row.Email_Subject || '-'}</span>
+                        <span style={{ fontWeight: 500 }}>{row.Email_Subject}</span>
                       </td>
                       <td style={tdStyle}>
                         <span style={{
@@ -298,7 +267,7 @@ export default function EmailDeliveryReport() {
                           border: `1px solid ${statusStyle.border}`,
                         }}>
                           <StatusIcon size={12} />
-                          {row.Status || '-'}
+                          {row.Status}
                         </span>
                       </td>
                     </tr>
@@ -310,43 +279,16 @@ export default function EmailDeliveryReport() {
         </div>
 
         {/* Pagination */}
-        {!loading && sortedList.length > 0 && (
+        {sortedList.length > 0 && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             flexWrap: 'wrap', gap: '12px', padding: '14px 0',
             borderTop: '1px solid #e5e7eb', marginTop: '10px',
           }}>
             <span style={{ fontSize: '13px', color: '#999' }}>
-              Showing <b style={{ color: '#555' }}>{start}–{end}</b> of{' '}
-              <b style={{ color: '#555' }}>{pagination.total}</b> records
+              Showing <b style={{ color: '#555' }}>1</b>–<b style={{ color: '#555' }}>{sortedList.length}</b> of{' '}
+              <b style={{ color: '#555' }}>{sortedList.length}</b> records
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: Math.max(0, prev.start - prev.length) }))}
-                disabled={pagination.start === 0}
-                style={{
-                  ...pageBtn,
-                  opacity: pagination.start === 0 ? 0.5 : 1,
-                  cursor: pagination.start === 0 ? 'not-allowed' : 'pointer',
-                }}
-              >
-                ← Previous
-              </button>
-              <span style={pageIndicator}>
-                {Math.floor(pagination.start / pagination.length) + 1}
-              </span>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: prev.start + prev.length }))}
-                disabled={end >= pagination.total}
-                style={{
-                  ...pageBtn,
-                  opacity: end >= pagination.total ? 0.5 : 1,
-                  cursor: end >= pagination.total ? 'not-allowed' : 'pointer',
-                }}
-              >
-                Next →
-              </button>
-            </div>
           </div>
         )}
       </div>
@@ -355,10 +297,6 @@ export default function EmailDeliveryReport() {
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(-4px); }
           to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
         }
       `}</style>
     </div>
@@ -400,15 +338,4 @@ const searchBtn = {
 
 const tdStyle = {
   padding: '12px 16px', fontSize: '13px', color: '#333',
-};
-
-const pageBtn = {
-  padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: 500,
-  border: '1px solid #d1d5db', background: '#fff', color: '#555', cursor: 'pointer',
-};
-
-const pageIndicator = {
-  minWidth: '32px', height: '32px', borderRadius: '6px',
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  background: '#2a9629', color: '#fff', fontSize: '13px', fontWeight: 700,
 };

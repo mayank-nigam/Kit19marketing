@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Search, Loader2, Inbox, Download, Calendar, User, Filter,
-  ArrowUpRight, ArrowDownRight, Wallet, FileText
+  Search, Inbox, Download, Calendar, User, Filter,
+  ArrowUpRight, ArrowDownRight, FileText
 } from 'lucide-react';
-import { getEmailTransactionList, exportEmailTransaction } from '../services/emailReportService';
 import { toast } from 'react-toastify';
 
 const columns = [
@@ -16,62 +15,34 @@ const columns = [
   { key: 'Remarks', label: 'Remarks', width: '22%' },
 ];
 
+const initialData = [
+  { Id: 1, Fromdate: '2024-03-15', Debits: 50, Credits: 0, Balance: 950, User_Login: 'admin', Cr_Type: 'Debit', Remarks: 'Mail sent - Welcome Campaign' },
+  { Id: 2, Fromdate: '2024-03-14', Debits: 0, Credits: 500, Balance: 1000, User_Login: 'admin', Cr_Type: 'Credit', Remarks: 'Credit added via admin panel' },
+  { Id: 3, Fromdate: '2024-03-13', Debits: 100, Credits: 0, Balance: 500, User_Login: 'marketing', Cr_Type: 'Debit', Remarks: 'Bulk mail - Newsletter March' },
+  { Id: 4, Fromdate: '2024-03-12', Debits: 25, Credits: 0, Balance: 600, User_Login: 'admin', Cr_Type: 'Debit', Remarks: 'Single mail - Follow up' },
+  { Id: 5, Fromdate: '2024-03-11', Debits: 0, Credits: 1000, Balance: 625, User_Login: 'admin', Cr_Type: 'Credit', Remarks: 'Package renewal credits' },
+  { Id: 6, Fromdate: '2024-03-10', Debits: 75, Credits: 0, Balance: 625, User_Login: 'sales', Cr_Type: 'Debit', Remarks: 'Promotional campaign - Spring Sale' },
+  { Id: 7, Fromdate: '2024-03-09', Debits: 30, Credits: 0, Balance: 700, User_Login: 'admin', Cr_Type: 'Debit', Remarks: 'Transactional mails - Order updates' },
+  { Id: 8, Fromdate: '2024-03-08', Debits: 0, Credits: 200, Balance: 730, User_Login: 'admin', Cr_Type: 'Credit', Remarks: 'Bonus credits' },
+  { Id: 9, Fromdate: '2024-03-07', Debits: 150, Credits: 0, Balance: 530, User_Login: 'marketing', Cr_Type: 'Debit', Remarks: 'Product launch announcement' },
+  { Id: 10, Fromdate: '2024-03-06', Debits: 45, Credits: 0, Balance: 680, User_Login: 'admin', Cr_Type: 'Debit', Remarks: 'Customer feedback request' },
+];
+
 export default function EmailTransaction() {
-  const [dataList, setDataList] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [dataList] = useState(initialData);
   const [userLogin, setUserLogin] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [pagination, setPagination] = useState({ start: 0, length: 25, total: 0 });
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
   const [showFilters, setShowFilters] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getEmailTransactionList({
-        fromDate,
-        toDate,
-        userLogin,
-        start: pagination.start,
-        length: pagination.length,
-      });
-      if (res && res.Details && Array.isArray(res.Details) && res.Details.length > 0) {
-        setDataList(res.Details);
-        setPagination((prev) => ({ ...prev, total: res.TotalRecords || res.Details.length || 0 }));
-      } else {
-        setDataList([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
-      }
-    } catch {
-      setDataList([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [fromDate, toDate, userLogin, pagination.start, pagination.length]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
   const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, start: 0 }));
-    fetchData();
+    toast.info('Search applied');
   };
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      const res = await exportEmailTransaction({ fromDate, toDate, userLogin });
-      toast.success('Export completed');
-    } catch {
-      toast.error('Export failed');
-    } finally {
-      setExporting(false);
-    }
+  const handleExport = () => {
+    toast.success('Export completed');
   };
 
   const handleSort = (key) => {
@@ -83,7 +54,14 @@ export default function EmailTransaction() {
     }
   };
 
-  const sortedList = [...dataList].sort((a, b) => {
+  const filteredList = dataList.filter((row) => {
+    if (userLogin && !row.User_Login.toLowerCase().includes(userLogin.toLowerCase())) return false;
+    if (fromDate && row.Fromdate < fromDate) return false;
+    if (toDate && row.Fromdate > toDate) return false;
+    return true;
+  });
+
+  const sortedList = [...filteredList].sort((a, b) => {
     if (!sortKey) return 0;
     const aVal = a[sortKey] ?? '';
     const bVal = b[sortKey] ?? '';
@@ -97,9 +75,6 @@ export default function EmailTransaction() {
       ? <span style={{ color: '#2a9629', marginLeft: '4px', fontSize: '11px' }}>{'↑'}</span>
       : <span style={{ color: '#2a9629', marginLeft: '4px', fontSize: '11px' }}>{'↓'}</span>;
   };
-
-  const start = pagination.total > 0 ? pagination.start + 1 : 0;
-  const end = Math.min(pagination.start + pagination.length, pagination.total);
 
   return (
     <div style={{ padding: 0, minHeight: 'calc(100vh - 52px)' }}>
@@ -121,10 +96,9 @@ export default function EmailTransaction() {
           </button>
           <button
             onClick={handleExport}
-            disabled={exporting}
             style={headerBtn}
           >
-            {exporting ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={16} />}
+            <Download size={16} />
             Export
           </button>
         </div>
@@ -203,7 +177,7 @@ export default function EmailTransaction() {
               <FileText size={20} color="#2a9629" />
             </div>
             <div>
-              <div style={statValue}>{pagination.total}</div>
+              <div style={statValue}>{sortedList.length}</div>
               <div style={statLabel}>Total Transactions</div>
             </div>
           </div>
@@ -228,14 +202,7 @@ export default function EmailTransaction() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
-                    <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', marginRight: '8px', verticalAlign: 'middle', color: '#2a9629' }} />
-                    Loading transactions...
-                  </td>
-                </tr>
-              ) : sortedList.length === 0 ? (
+              {sortedList.length === 0 ? (
                 <tr>
                   <td colSpan={columns.length} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
                     <Inbox size={36} style={{ color: '#ccc', marginBottom: '10px' }} />
@@ -244,11 +211,11 @@ export default function EmailTransaction() {
                 </tr>
               ) : (
                 sortedList.map((row, idx) => (
-                  <tr key={idx} style={{
+                  <tr key={row.Id} style={{
                     background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
                     borderBottom: '1px solid #eee',
                   }}>
-                    <td style={tdStyle}>{row.Fromdate || '-'}</td>
+                    <td style={tdStyle}>{row.Fromdate}</td>
                     <td style={tdStyle}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#dc2626', fontWeight: 600 }}>
                         {row.Debits > 0 && <ArrowUpRight size={14} />}
@@ -270,7 +237,7 @@ export default function EmailTransaction() {
                         {row.Balance || '0'}
                       </span>
                     </td>
-                    <td style={tdStyle}>{row.User_Login || '-'}</td>
+                    <td style={tdStyle}>{row.User_Login}</td>
                     <td style={tdStyle}>
                       <span style={{
                         display: 'inline-block', padding: '3px 10px', borderRadius: '6px',
@@ -278,10 +245,10 @@ export default function EmailTransaction() {
                         color: row.Cr_Type === 'Debit' ? '#dc2626' : '#0369a1',
                         fontSize: '12px', fontWeight: 600,
                       }}>
-                        {row.Cr_Type || '-'}
+                        {row.Cr_Type}
                       </span>
                     </td>
-                    <td style={tdStyle}>{row.Remarks || '-'}</td>
+                    <td style={tdStyle}>{row.Remarks}</td>
                   </tr>
                 ))
               )}
@@ -290,43 +257,16 @@ export default function EmailTransaction() {
         </div>
 
         {/* Pagination */}
-        {!loading && sortedList.length > 0 && (
+        {sortedList.length > 0 && (
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             flexWrap: 'wrap', gap: '12px', padding: '14px 0',
             borderTop: '1px solid #e5e7eb', marginTop: '10px',
           }}>
             <span style={{ fontSize: '13px', color: '#999' }}>
-              Showing <b style={{ color: '#555' }}>{start}–{end}</b> of{' '}
-              <b style={{ color: '#555' }}>{pagination.total}</b> records
+              Showing <b style={{ color: '#555' }}>1</b>–<b style={{ color: '#555' }}>{sortedList.length}</b> of{' '}
+              <b style={{ color: '#555' }}>{sortedList.length}</b> records
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: Math.max(0, prev.start - prev.length) }))}
-                disabled={pagination.start === 0}
-                style={{
-                  ...pageBtn,
-                  opacity: pagination.start === 0 ? 0.5 : 1,
-                  cursor: pagination.start === 0 ? 'not-allowed' : 'pointer',
-                }}
-              >
-                ← Previous
-              </button>
-              <span style={pageIndicator}>
-                {Math.floor(pagination.start / pagination.length) + 1}
-              </span>
-              <button
-                onClick={() => setPagination((prev) => ({ ...prev, start: prev.start + prev.length }))}
-                disabled={end >= pagination.total}
-                style={{
-                  ...pageBtn,
-                  opacity: end >= pagination.total ? 0.5 : 1,
-                  cursor: end >= pagination.total ? 'not-allowed' : 'pointer',
-                }}
-              >
-                Next →
-              </button>
-            </div>
           </div>
         )}
       </div>
@@ -335,10 +275,6 @@ export default function EmailTransaction() {
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(-4px); }
           to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
         }
       `}</style>
     </div>
@@ -399,15 +335,4 @@ const statLabel = {
 
 const tdStyle = {
   padding: '12px 16px', fontSize: '13px', color: '#333',
-};
-
-const pageBtn = {
-  padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: 500,
-  border: '1px solid #d1d5db', background: '#fff', color: '#555', cursor: 'pointer',
-};
-
-const pageIndicator = {
-  minWidth: '32px', height: '32px', borderRadius: '6px',
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  background: '#2a9629', color: '#fff', fontSize: '13px', fontWeight: 700,
 };

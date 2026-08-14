@@ -1,10 +1,28 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Search, Loader2, Inbox, Download, CalendarDays,
-  Globe, Phone, MessageSquare, CheckCircle, Hash
+  Globe, Phone, CheckCircle, Hash
 } from 'lucide-react';
-import { getInternationalSmsReport } from '../services/smsReportService';
 import { toast } from 'react-toastify';
+
+const staticIntlDeliveries = [
+  { SrNo: '1', Mobile: '+1 2015550142', Message: 'Welcome to Kit19 global SMS! Your OTP is 45219.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 09:12:40' },
+  { SrNo: '2', Mobile: '+44 7911123456', Message: 'Your booking on Kit19 Travel is confirmed. Ref: INT-8821', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 08:45:19' },
+  { SrNo: '3', Mobile: '+971 501234567', Message: 'Dear customer, your wallet recharge of AED 100 was successful.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 07:58:03' },
+  { SrNo: '4', Mobile: '+65 81234567', Message: 'Your OTP for Kit19 account recovery is 908371.', SenderID: 'KIT19GL', StatusDescription: 'Failed - network error', MessageStatus: 'FAIL', MessageDeliveredDate: '11-Aug-2026 23:20:56' },
+  { SrNo: '5', Mobile: '+61 412345678', Message: 'Flash sale for international customers! Use code GLOBAL20. Kit19', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '11-Aug-2026 19:33:27' },
+  { SrNo: '6', Mobile: '+49 15212345678', Message: 'Ihr Kit19 Konto wurde erfolgreich verifiziert. (Your Kit19 account verified)', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '11-Aug-2026 15:08:12' },
+  { SrNo: '7', Mobile: '+81 9012345678', Message: 'Your international plan is active. Happy texting from Kit19!', SenderID: 'KIT19GL', StatusDescription: 'Pending - operator queue', MessageStatus: 'WAIT', MessageDeliveredDate: '11-Aug-2026 11:26:49' },
+  { SrNo: '8', Mobile: '+91 9823456780', Message: 'Thank you for choosing Kit19 global services.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '10-Aug-2026 21:14:33' },
+  { SrNo: '9', Mobile: '+1 6505550188', Message: 'Your Kit19 invoice INV-GL-4412 has been generated.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '10-Aug-2026 17:52:08' },
+  { SrNo: '10', Mobile: '+44 7700900123', Message: 'Alert: Unusual sign-in attempt from a new device. Kit19 Security', SenderID: 'KIT19GL', StatusDescription: 'Failed - invalid number', MessageStatus: 'FAIL', MessageDeliveredDate: '10-Aug-2026 13:40:15' },
+  { SrNo: '11', Mobile: '+971 552345678', Message: 'Happy Independence Day wishes from Kit19! Special discounts inside.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '09-Aug-2026 20:05:37' },
+  { SrNo: '12', Mobile: '+65 91223344', Message: 'Your OTP is 662831. Valid for 5 minutes. Do not share.', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '09-Aug-2026 16:21:59' },
+  { SrNo: '13', Mobile: '+61 409998877', Message: 'International roaming pack activated for your number. Kit19', SenderID: 'KIT19GL', StatusDescription: 'Pending - network validation', MessageStatus: 'WAIT', MessageDeliveredDate: '09-Aug-2026 10:47:22' },
+  { SrNo: '14', Mobile: '+49 15234567890', Message: 'Zahlung erhalten: 19,99 EUR. Vielen Dank! Kit19 (Payment received)', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '08-Aug-2026 22:33:41' },
+  { SrNo: '15', Mobile: '+81 8034567890', Message: 'Kit19 service maintenance scheduled this weekend. Thank you!', SenderID: 'KIT19GL', StatusDescription: 'Delivered to handset', MessageStatus: 'DELIV', MessageDeliveredDate: '08-Aug-2026 14:15:26' },
+  { SrNo: '16', Mobile: '+91 9811223344', Message: 'Your global SMS balance is 5,000 credits. Refill at kit19.com', SenderID: 'KIT19GL', StatusDescription: 'Failed - SMS blocked by operator', MessageStatus: 'FAIL', MessageDeliveredDate: '08-Aug-2026 09:29:13' },
+];
 
 const columns = [
   { key: 'SrNo', label: 'Serial No', width: '10%' },
@@ -33,35 +51,56 @@ export default function InternationalSMSReport() {
   const [mobile, setMobile] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('');
-  const [fromDate, setFromDate] = useState(new Date().toISOString().split('T')[0]);
-  const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fromDate, setFromDate] = useState('2026-08-05');
+  const [toDate, setToDate] = useState('2026-08-12');
   const [searched, setSearched] = useState(false);
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
   const [pagination, setPagination] = useState({ start: 0, length: 50, total: 0 });
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(() => {
     setLoading(true);
-    try {
-      const res = await getInternationalSmsReport({ senderId, mobile, message, status, fromDate, toDate });
-      const list = res?.Details || res?.data || res || [];
-      const arr = Array.isArray(list) ? list : [];
-      setData(arr);
-      setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
-      setSearched(true);
-    } catch {
-      toast.error('Failed to fetch international SMS report');
-      setData([]);
-      setPagination((prev) => ({ ...prev, total: 0, start: 0 }));
-    } finally {
-      setLoading(false);
-    }
+    setTimeout(() => {
+      try {
+        const lowerSender = (senderId || '').trim().toLowerCase();
+        const lowerMobile = (mobile || '').trim().toLowerCase();
+        const lowerMessage = (message || '').trim().toLowerCase();
+        const lowerStatus = (status || '').trim().toLowerCase();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const arr = staticIntlDeliveries.filter((d) => {
+          const matchesSender = !lowerSender || (d.SenderID || '').toLowerCase().includes(lowerSender);
+          const matchesMobile = !lowerMobile || (d.Mobile || '').toLowerCase().includes(lowerMobile);
+          const matchesMessage = !lowerMessage || (d.Message || '').toLowerCase().includes(lowerMessage);
+          const matchesStatus = !lowerStatus ||
+            (d.MessageStatus || '').toLowerCase().includes(lowerStatus) ||
+            (d.StatusDescription || '').toLowerCase().includes(lowerStatus);
+          const [datePart] = (d.MessageDeliveredDate || '').split(' ');
+          const [day, mon, yr] = (datePart || '').split('-');
+          const iso = months.indexOf(mon) >= 0 ? `${yr}-${String(months.indexOf(mon) + 1).padStart(2, '0')}-${day}` : '';
+          const matchesDate = (!fromDate || iso >= fromDate) && (!toDate || iso <= toDate);
+          return matchesSender && matchesMobile && matchesMessage && matchesStatus && matchesDate;
+        });
+        setData(arr);
+        setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
+        setSearched(true);
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
   }, [senderId, mobile, message, status, fromDate, toDate]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     fetchData();
   };
+
+  const didMount = useRef(false);
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      fetchData();
+    }
+  }, [fetchData]);
 
   const handleSort = (key) => {
     if (sortKey === key) {

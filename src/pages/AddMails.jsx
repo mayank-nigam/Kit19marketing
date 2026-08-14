@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Search, Loader2, Inbox, Trash2, Plus, User, AlertTriangle
+  Search, Inbox, Trash2, Plus, User, AlertTriangle
 } from 'lucide-react';
-import { getMailIDList, addMailId, deleteMailId, setDefaultMailId } from '../services/mailService';
 import { toast } from 'react-toastify';
 
 const STATUS_TABS = [
@@ -28,54 +27,40 @@ const panelContainer = {
   animation: 'slideInRight 0.3s ease',
 };
 
+const initialMailList = [
+  { Id: 1, MailId: 'marketing@kit19.com', Processed: 'Yes', Key: 'MK-2024-001', CurrentStatus: 'Approved' },
+  { Id: 2, MailId: 'sales@kit19.com', Processed: 'Yes', Key: 'SL-2024-002', CurrentStatus: 'Approved' },
+  { Id: 3, MailId: 'support@kit19.com', Processed: 'Yes', Key: 'SP-2024-003', CurrentStatus: 'Approved' },
+  { Id: 4, MailId: 'contact@kit19.com', Processed: 'No', Key: 'CT-2024-004', CurrentStatus: 'Pending' },
+  { Id: 5, MailId: 'hr@kit19.com', Processed: 'No', Key: 'HR-2024-005', CurrentStatus: 'Pending' },
+  { Id: 6, MailId: 'admin@kit19.com', Processed: 'Yes', Key: 'AD-2024-006', CurrentStatus: 'Approved' },
+  { Id: 7, MailId: 'noreply@kit19.com', Processed: 'No', Key: 'NR-2024-007', CurrentStatus: 'Rejected' },
+  { Id: 8, MailId: 'info@kit19.com', Processed: 'Yes', Key: 'IN-2024-008', CurrentStatus: 'Approved' },
+  { Id: 9, MailId: 'feedback@kit19.com', Processed: 'No', Key: 'FB-2024-009', CurrentStatus: 'SentForApproval' },
+  { Id: 10, MailId: 'team@kit19.com', Processed: 'Yes', Key: 'TM-2024-010', CurrentStatus: 'Approved' },
+];
+
 export default function AddMails() {
-  const [mailList, setMailList] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [mailList, setMailList] = useState(initialMailList);
   const [searchText, setSearchText] = useState('');
-  const [pagination, setPagination] = useState({ start: 0, length: 20, total: 0 });
   const [activeStatus, setActiveStatus] = useState('All');
   const [selectedMailIds, setSelectedMailIds] = useState([]);
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [showDefaultPanel, setShowDefaultPanel] = useState(false);
   const [newMailId, setNewMailId] = useState('');
   const [defaultMailId, setDefaultMailId] = useState('');
-  const [addingMail, setAddingMail] = useState(false);
-  const [settingDefault, setSettingDefault] = useState(false);
-
-  const fetchMailList = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getMailIDList({
-        searchText,
-        start: pagination.start,
-        length: pagination.length,
-      });
-      if (res && res.Details && Array.isArray(res.Details) && res.Details.length > 0) {
-        setMailList(res.Details);
-        setPagination((prev) => ({ ...prev, total: res.TotalRecords || res.Details.length || 0 }));
-      } else {
-        setMailList([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
-      }
-    } catch {
-      setMailList([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
-    } finally {
-      setLoading(false);
-    }
-  }, [searchText, pagination.start, pagination.length]);
-
-  useEffect(() => {
-    fetchMailList();
-  }, [fetchMailList]);
 
   const filteredList = activeStatus === 'All'
     ? mailList
     : mailList.filter((m) => m.CurrentStatus === activeStatus);
 
+  const searchedList = searchText
+    ? filteredList.filter((m) => m.MailId.toLowerCase().includes(searchText.toLowerCase()))
+    : filteredList;
+
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      setSelectedMailIds(filteredList.map((m) => m.MailId || m.Mail_ID));
+      setSelectedMailIds(searchedList.map((m) => m.MailId));
     } else {
       setSelectedMailIds([]);
     }
@@ -87,7 +72,7 @@ export default function AddMails() {
     );
   };
 
-  const handleAddMail = async () => {
+  const handleAddMail = () => {
     if (!newMailId.trim()) {
       toast.error('Please enter a mail ID');
       return;
@@ -96,53 +81,43 @@ export default function AddMails() {
       toast.error('Please enter a valid email address');
       return;
     }
-    setAddingMail(true);
-    try {
-      await addMailId({ mailId: newMailId.trim() });
-      toast.success('Mail ID added successfully');
-      setNewMailId('');
-      setShowAddPanel(false);
-      fetchMailList();
-    } catch {
-      toast.error('Failed to add mail ID');
-    } finally {
-      setAddingMail(false);
+    const exists = mailList.some((m) => m.MailId === newMailId.trim());
+    if (exists) {
+      toast.error('Mail ID already exists');
+      return;
     }
+    const newEntry = {
+      Id: mailList.length + 1,
+      MailId: newMailId.trim(),
+      Processed: 'No',
+      Key: `NW-${new Date().getFullYear()}-${String(mailList.length + 1).padStart(3, '0')}`,
+      CurrentStatus: 'Pending',
+    };
+    setMailList([newEntry, ...mailList]);
+    toast.success('Mail ID added successfully');
+    setNewMailId('');
+    setShowAddPanel(false);
   };
 
-  const handleDeleteSelected = async () => {
+  const handleDeleteSelected = () => {
     if (selectedMailIds.length === 0) {
       toast.error('Please select at least one mail ID to delete');
       return;
     }
     if (!window.confirm(`Are you sure you want to delete ${selectedMailIds.length} mail ID(s)?`)) return;
-    try {
-      await deleteMailId({ mailIds: selectedMailIds.join(',') });
-      toast.success('Mail ID(s) deleted');
-      setSelectedMailIds([]);
-      fetchMailList();
-    } catch {
-      toast.error('Failed to delete mail ID(s)');
-    }
+    setMailList(mailList.filter((m) => !selectedMailIds.includes(m.MailId)));
+    toast.success('Mail ID(s) deleted');
+    setSelectedMailIds([]);
   };
 
-  const handleSetDefault = async () => {
+  const handleSetDefault = () => {
     if (!defaultMailId) {
       toast.error('Please select a default mail ID');
       return;
     }
-    setSettingDefault(true);
-    try {
-      await setDefaultMailId({ mailId: defaultMailId });
-      toast.success('Default mail ID set successfully');
-      setShowDefaultPanel(false);
-      setDefaultMailId('');
-      fetchMailList();
-    } catch {
-      toast.error('Failed to set default mail ID');
-    } finally {
-      setSettingDefault(false);
-    }
+    toast.success('Default mail ID set successfully');
+    setShowDefaultPanel(false);
+    setDefaultMailId('');
   };
 
   return (
@@ -195,8 +170,7 @@ export default function AddMails() {
             type="text"
             placeholder="Email Id"
             value={searchText}
-            onChange={(e) => { setSearchText(e.target.value); setPagination((p) => ({ ...p, start: 0 })); }}
-            onKeyDown={(e) => e.key === 'Enter' && fetchMailList()}
+            onChange={(e) => setSearchText(e.target.value)}
             style={{
               padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '4px',
               fontSize: '13px', width: '220px', outline: 'none', color: '#333',
@@ -205,7 +179,6 @@ export default function AddMails() {
             onBlur={(e) => { e.target.style.borderColor = '#d1d5db'; }}
           />
           <button
-            onClick={fetchMailList}
             style={{
               width: '36px', height: '34px', borderRadius: '4px',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -246,7 +219,7 @@ export default function AddMails() {
             padding: '5px 14px', borderRadius: '4px', fontSize: '13px', fontWeight: 600,
             background: '#2a9629', color: '#fff',
           }}>
-            {pagination.total} entities
+            {searchedList.length} entities
           </span>
         </div>
 
@@ -274,7 +247,7 @@ export default function AddMails() {
                 <th style={{ padding: '12px 16px', textAlign: 'left', width: '40px' }}>
                   <input
                     type="checkbox"
-                    checked={selectedMailIds.length === filteredList.length && filteredList.length > 0}
+                    checked={selectedMailIds.length === searchedList.length && searchedList.length > 0}
                     onChange={handleSelectAll}
                     style={{ cursor: 'pointer', accentColor: '#2a9629', width: '15px', height: '15px' }}
                   />
@@ -313,14 +286,7 @@ export default function AddMails() {
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
-                    <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', marginRight: '8px', verticalAlign: 'middle', color: '#2a9629' }} />
-                    Loading mail IDs...
-                  </td>
-                </tr>
-              ) : filteredList.length === 0 ? (
+              {searchedList.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
                     <Inbox size={36} style={{ color: '#ccc', marginBottom: '10px' }} />
@@ -328,56 +294,59 @@ export default function AddMails() {
                   </td>
                 </tr>
               ) : (
-                filteredList.map((mail, idx) => {
-                  const mailId = mail.MailId || mail.Mail_ID;
-                  return (
-                    <tr key={mail.Id || idx} style={{
-                      background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
-                      borderBottom: '1px solid #eee',
-                    }}>
-                      <td style={{ padding: '14px 16px' }}>
-                        <input
-                          type="checkbox"
-                          checked={selectedMailIds.includes(mailId)}
-                          onChange={() => handleSelectOne(mailId)}
-                          style={{ cursor: 'pointer', accentColor: '#2a9629', width: '15px', height: '15px' }}
-                        />
-                      </td>
-                      <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
-                        {mailId || '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
-                        {mail.Processed || '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
-                        {mail.Key || '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
-                        {mail.CurrentStatus || '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                        <button
-                          onClick={() => {
-                            if (!window.confirm('Are you sure you want to delete this mail ID?')) return;
-                            deleteMailId({ mailIds: mailId }).then(() => {
-                              toast.success('Mail ID deleted');
-                              fetchMailList();
-                            }).catch(() => toast.error('Failed to delete'));
-                          }}
-                          title="Delete"
-                          style={{
-                            background: 'none', border: 'none', cursor: 'pointer',
-                            color: '#999', padding: '4px',
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.color = '#dc2626'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.color = '#999'; }}
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+                searchedList.map((mail, idx) => (
+                  <tr key={mail.Id} style={{
+                    background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
+                    borderBottom: '1px solid #eee',
+                  }}>
+                    <td style={{ padding: '14px 16px' }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMailIds.includes(mail.MailId)}
+                        onChange={() => handleSelectOne(mail.MailId)}
+                        style={{ cursor: 'pointer', accentColor: '#2a9629', width: '15px', height: '15px' }}
+                      />
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
+                      {mail.MailId}
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
+                      {mail.Processed}
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
+                      {mail.Key}
+                    </td>
+                    <td style={{ padding: '14px 16px', fontSize: '14px', color: '#333' }}>
+                      <span style={{
+                        display: 'inline-block', padding: '3px 10px', borderRadius: '6px',
+                        background: mail.CurrentStatus === 'Approved' ? '#f0fdf4' : mail.CurrentStatus === 'Pending' ? '#fffbeb' : mail.CurrentStatus === 'Rejected' ? '#fef2f2' : '#f0f9ff',
+                        color: mail.CurrentStatus === 'Approved' ? '#166534' : mail.CurrentStatus === 'Pending' ? '#92400e' : mail.CurrentStatus === 'Rejected' ? '#dc2626' : '#0369a1',
+                        fontSize: '12px', fontWeight: 600,
+                        border: `1px solid ${mail.CurrentStatus === 'Approved' ? '#bbf7d0' : mail.CurrentStatus === 'Pending' ? '#fef08a' : mail.CurrentStatus === 'Rejected' ? '#fecaca' : '#bae6fd'}`,
+                      }}>
+                        {mail.CurrentStatus}
+                      </span>
+                    </td>
+                    <td style={{ padding: '14px 16px', textAlign: 'center' }}>
+                      <button
+                        onClick={() => {
+                          if (!window.confirm('Are you sure you want to delete this mail ID?')) return;
+                          setMailList(mailList.filter((m) => m.MailId !== mail.MailId));
+                          toast.success('Mail ID deleted');
+                        }}
+                        title="Delete"
+                        style={{
+                          background: 'none', border: 'none', cursor: 'pointer',
+                          color: '#999', padding: '4px',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.color = '#dc2626'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.color = '#999'; }}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
@@ -491,15 +460,13 @@ export default function AddMails() {
               </button>
               <button
                 onClick={handleAddMail}
-                disabled={addingMail}
                 style={{
                   padding: '8px 22px', borderRadius: '4px', fontSize: '14px', fontWeight: 600,
-                  border: 'none', cursor: addingMail ? 'not-allowed' : 'pointer',
-                  background: addingMail ? '#94a3b8' : '#2a9629', color: '#fff',
+                  border: 'none', cursor: 'pointer',
+                  background: '#2a9629', color: '#fff',
                   display: 'flex', alignItems: 'center', gap: '6px',
                 }}
               >
-                {addingMail && <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />}
                 Add Mail ID
               </button>
             </div>
@@ -575,12 +542,9 @@ export default function AddMails() {
                       onBlur={(e) => { e.target.parentElement.style.borderColor = '#d1d5db'; }}
                     >
                       <option value="">Select Mail ID</option>
-                      {mailList.map((mail) => {
-                        const id = mail.MailId || mail.Mail_ID;
-                        return (
-                          <option key={id} value={id}>{id}</option>
-                        );
-                      })}
+                      {mailList.map((mail) => (
+                        <option key={mail.Id} value={mail.MailId}>{mail.MailId}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -595,15 +559,13 @@ export default function AddMails() {
             }}>
               <button
                 onClick={handleSetDefault}
-                disabled={settingDefault}
                 style={{
                   padding: '8px 22px', borderRadius: '4px', fontSize: '14px', fontWeight: 600,
-                  border: 'none', cursor: settingDefault ? 'not-allowed' : 'pointer',
-                  background: settingDefault ? '#94a3b8' : '#2a9629', color: '#fff',
+                  border: 'none', cursor: 'pointer',
+                  background: '#2a9629', color: '#fff',
                   display: 'flex', alignItems: 'center', gap: '6px',
                 }}
               >
-                {settingDefault && <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />}
                 Set Default
               </button>
             </div>
@@ -616,10 +578,6 @@ export default function AddMails() {
         @keyframes slideInRight {
           from { transform: translateX(100%); }
           to { transform: translateX(0); }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
         }
       `}</style>
     </div>

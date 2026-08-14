@@ -1,10 +1,28 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Search, Loader2, Inbox, Download, CalendarDays,
   MessageSquare, Phone, CheckCircle
 } from 'lucide-react';
-import { getSmsDeliveryReport } from '../services/smsReportService';
 import { toast } from 'react-toastify';
+
+const staticDeliveries = [
+  { SenderID: 'KIT19AD', Mobile: '919876543210', Message: 'Dear customer, your OTP for login is 458721. Valid for 10 minutes.', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 10:24:05' },
+  { SenderID: 'KIT19AD', Mobile: '919812345678', Message: 'Your order KIT2026001234 has been shipped. Track at kit19.com/track', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 10:18:42' },
+  { SenderID: 'KIT19MK', Mobile: '919876000111', Message: 'Hurry! Flat 30% OFF on all products. Use code FEST30 at checkout. Kit19', MessageStatus: 'DELIV', MessageDeliveredDate: '12-Aug-2026 09:55:10' },
+  { SenderID: 'KIT19AD', Mobile: '917766554433', Message: 'Your payment of Rs. 1,499 was successful. Ref: TXN8899001122', MessageStatus: 'FAIL', MessageDeliveredDate: '11-Aug-2026 18:40:22' },
+  { SenderID: 'KIT19MK', Mobile: '919000111222', Message: 'Kit19 Rakhi Sale is LIVE! Send gifts & SMS wishes now.', MessageStatus: 'DELIV', MessageDeliveredDate: '11-Aug-2026 14:05:36' },
+  { SenderID: 'KIT19TX', Mobile: '918888777666', Message: 'Your appointment with Dr. Sharma is confirmed for 15-Aug 11:00 AM. KIT19CLINIC', MessageStatus: 'DELIV', MessageDeliveredDate: '11-Aug-2026 12:30:18' },
+  { SenderID: 'KIT19AD', Mobile: '919999000111', Message: 'OTP 729014 is your verification code. Do not share with anyone.', MessageStatus: 'DELIV', MessageDeliveredDate: '10-Aug-2026 22:12:48' },
+  { SenderID: 'KIT19MK', Mobile: '919122334455', Message: 'Independence Day Special - Buy 1 Get 1 on Premium SMS packs. Kit19', MessageStatus: 'FAIL', MessageDeliveredDate: '10-Aug-2026 20:03:11' },
+  { SenderID: 'KIT19TX', Mobile: '919845678901', Message: 'Reminder: Your invoice INV-2026-889 is due on 20-Aug. Kit19BILL', MessageStatus: 'DELIV', MessageDeliveredDate: '10-Aug-2026 16:44:55' },
+  { SenderID: 'KIT19AD', Mobile: '917001112223', Message: 'Welcome to Kit19! Your account has been created successfully.', MessageStatus: 'DELIV', MessageDeliveredDate: '09-Aug-2026 11:20:33' },
+  { SenderID: 'KIT19MK', Mobile: '919022334455', Message: 'Last day! Weekend flash sale ends tonight midnight. Kit19', MessageStatus: 'DELIV', MessageDeliveredDate: '09-Aug-2026 09:15:29' },
+  { SenderID: 'KIT19TX', Mobile: '919887766554', Message: 'Your cab OTP is 110092. Do not share this OTP with anyone.', MessageStatus: 'FAIL', MessageDeliveredDate: '08-Aug-2026 21:38:07' },
+  { SenderID: 'KIT19AD', Mobile: '919800000111', Message: 'Dear user, your Kit19 subscription expires in 3 days. Renew now to continue.', MessageStatus: 'DELIV', MessageDeliveredDate: '08-Aug-2026 13:02:44' },
+  { SenderID: 'KIT19MK', Mobile: '918822334455', Message: 'New arrivals are here! Explore the latest collection on Kit19.', MessageStatus: 'DELIV', MessageDeliveredDate: '08-Aug-2026 10:11:58' },
+  { SenderID: 'KIT19TX', Mobile: '917733445566', Message: 'Your refund of Rs. 899 has been initiated. Ref: RFS-2026-7711', MessageStatus: 'DELIV', MessageDeliveredDate: '07-Aug-2026 17:26:13' },
+  { SenderID: 'KIT19AD', Mobile: '919633445566', Message: 'Security alert: New login detected on your Kit19 account from Mumbai, IN.', MessageStatus: 'DELIV', MessageDeliveredDate: '07-Aug-2026 08:47:31' },
+];
 
 const columns = [
   { key: 'SenderID', label: 'Sender ID', width: '15%' },
@@ -29,35 +47,50 @@ export default function SMSDeliveryReport() {
   const [loading, setLoading] = useState(false);
   const [senderId, setSenderId] = useState('');
   const [mobile, setMobile] = useState('');
-  const [fromDate, setFromDate] = useState(new Date().toISOString().split('T')[0]);
-  const [toDate, setToDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fromDate, setFromDate] = useState('2026-08-05');
+  const [toDate, setToDate] = useState('2026-08-12');
   const [searched, setSearched] = useState(false);
   const [sortKey, setSortKey] = useState('');
   const [sortDir, setSortDir] = useState('asc');
   const [pagination, setPagination] = useState({ start: 0, length: 40, total: 0 });
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(() => {
     setLoading(true);
-    try {
-      const res = await getSmsDeliveryReport({ senderId, mobile, fromDate, toDate });
-      const list = res?.Details || res?.data || res || [];
-      const arr = Array.isArray(list) ? list : [];
-      setData(arr);
-      setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
-      setSearched(true);
-    } catch {
-      toast.error('Failed to fetch delivery report');
-      setData([]);
-      setPagination((prev) => ({ ...prev, total: 0, start: 0 }));
-    } finally {
-      setLoading(false);
-    }
+    setTimeout(() => {
+      try {
+        const lowerSender = (senderId || '').trim().toLowerCase();
+        const lowerMobile = (mobile || '').trim().toLowerCase();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const arr = staticDeliveries.filter((d) => {
+          const matchesSender = !lowerSender || (d.SenderID || '').toLowerCase().includes(lowerSender);
+          const matchesMobile = !lowerMobile || (d.Mobile || '').toLowerCase().includes(lowerMobile);
+          const [datePart] = (d.MessageDeliveredDate || '').split(' ');
+          const [day, mon, yr] = (datePart || '').split('-');
+          const iso = months.indexOf(mon) >= 0 ? `${yr}-${String(months.indexOf(mon) + 1).padStart(2, '0')}-${day}` : '';
+          const matchesDate = (!fromDate || iso >= fromDate) && (!toDate || iso <= toDate);
+          return matchesSender && matchesMobile && matchesDate;
+        });
+        setData(arr);
+        setPagination((prev) => ({ ...prev, total: arr.length, start: 0 }));
+        setSearched(true);
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
   }, [senderId, mobile, fromDate, toDate]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     fetchData();
   };
+
+  const didMount = useRef(false);
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      fetchData();
+    }
+  }, [fetchData]);
 
   const handleSort = (key) => {
     if (sortKey === key) {
